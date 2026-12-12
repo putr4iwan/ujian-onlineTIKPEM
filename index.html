@@ -1,0 +1,1434 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script src="/config.js"></script></head><body>
+<title>Ujian Instrumentasi Migas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Poppins:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: login card → ready card → exam (sticky instrument-panel header, question pane + numbered tag grid). */
+:root {
+  --bg: #eceff1;
+  --panel: #ffffff;
+  --sunk: #f5f7f8;
+  --ink: #17212b;
+  --muted: #5a6773;
+  --line: #d3dae0;
+  --accent: #b85400;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbeadb;
+  --ok: #1d7448;
+  --ok-soft: #dcefe4;
+  --warn: #9a6400;
+  --warn-soft: #fbf0d4;
+  --bad: #b42318;
+  --bad-soft: #fde4e1;
+  --display: #10171d;
+  --display-ink: #ffb25c;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1418; --panel: #172027; --sunk: #121a20; --ink: #e4eaee; --muted: #93a1ac; --line: #2a3640;
+    --accent: #f0943a; --accent-ink: #1a1208; --accent-soft: #3a2614; --ok: #5cc98f; --ok-soft: #143325;
+    --warn: #e9b44c; --warn-soft: #3a2e12; --bad: #ff7a6b; --bad-soft: #3d1b18; --display: #070b0e; --display-ink: #ffb25c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1418; --panel: #172027; --sunk: #121a20; --ink: #e4eaee; --muted: #93a1ac; --line: #2a3640;
+  --accent: #f0943a; --accent-ink: #1a1208; --accent-soft: #3a2614; --ok: #5cc98f; --ok-soft: #143325;
+  --warn: #e9b44c; --warn-soft: #3a2e12; --bad: #ff7a6b; --bad-soft: #3d1b18; --display: #070b0e; --display-ink: #ffb25c;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+textarea { -webkit-user-select: text; user-select: text; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.screen { padding-block: 40px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 26px; font-weight: 700; }
+h2 { font-size: 20px; font-weight: 600; }
+.muted { color: var(--muted); }
+
+.demo-bar { background: var(--warn-soft); color: var(--warn); font-size: 13px; padding-block: 8px; border-bottom: 1px solid var(--line); }
+
+/* ---------- login ---------- */
+.login-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-weight: 600; font-size: 14px; }
+.field input { border: 1px solid var(--line); background: var(--sunk); border-radius: 8px; padding: 11px 12px; font-family: var(--f-mono); font-size: 16px; letter-spacing: .03em; -webkit-user-select: text; user-select: text; }
+.field input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.check input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 10px 16px; font-weight: 600; }
+.btn:hover { border-color: var(--muted); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { filter: brightness(1.06); border-color: var(--accent); }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+.btn-lg { padding: 13px 20px; font-size: 16px; }
+.err { background: var(--bad-soft); color: var(--bad); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; font-size: 14px; }
+.rules li::before { counter-increment: r; content: counter(r); font-family: var(--f-mono); font-size: 12px; font-weight: 600; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.tagline { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.tag { font-family: var(--f-mono); font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; color: var(--muted); }
+
+/* ---------- ready ---------- */
+.ready { max-width: 620px; margin: 0 auto; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.facts div { padding: 12px 14px; border-right: 1px solid var(--line); }
+.facts div:last-child { border-right: 0; }
+.facts b { display: block; font-family: var(--f-mono); font-size: 22px; font-variant-numeric: tabular-nums; }
+.facts span { font-size: 12px; color: var(--muted); }
+
+/* ---------- exam ---------- */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+.topbar .wrap { display: flex; align-items: center; gap: 16px; padding-block: 10px; flex-wrap: wrap; }
+.who { min-width: 0; flex: 1 1 220px; }
+.who .t { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who .s { font-family: var(--f-mono); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meter { background: var(--display); color: var(--display-ink); border-radius: 6px; padding: 4px 12px 5px; font-family: var(--f-mono); text-align: right; min-width: 128px; }
+.meter small { display: block; font-size: 10px; letter-spacing: .1em; color: #8b98a3; text-transform: uppercase; }
+.meter b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.meter.low b { color: #ff6b5b; }
+.viol { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.viol small { font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); background: var(--sunk); }
+.dots i.on { background: var(--bad); border-color: var(--bad); }
+.save { font-family: var(--f-mono); font-size: 12px; color: var(--muted); min-width: 110px; }
+.save.bad { color: var(--bad); }
+
+.exam { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; padding-block: 24px 48px; align-items: start; }
+.qcard { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px; min-width: 0; }
+.qhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.qtype { font-family: var(--f-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.qtext { font-size: 17px; line-height: 1.65; white-space: pre-wrap; max-width: 70ch; margin: 0 0 20px; }
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; cursor: pointer; background: var(--panel); text-align: left; width: 100%; }
+.opt:hover { border-color: var(--muted); }
+.opt .l { font-family: var(--f-mono); font-weight: 600; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 14px; }
+.opt .tx { padding-top: 3px; }
+.opt[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.opt[aria-checked="true"] .l { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+textarea.essay { width: 100%; min-height: 280px; border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: var(--sunk); line-height: 1.6; resize: vertical; }
+textarea.essay:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.count { font-family: var(--f-mono); font-size: 12px; color: var(--muted); text-align: right; margin-top: 6px; }
+.qfoot { display: flex; justify-content: space-between; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+.flag { display: inline-flex; gap: 8px; align-items: center; }
+.flag[aria-pressed="true"] { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+
+.side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 84px); display: flex; flex-direction: column; gap: 16px; }
+.navbox { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.navbox h3 { font-size: 12px; font-family: var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 10px; }
+.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.nb { font-family: var(--f-mono); font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: var(--sunk); border-radius: 5px; padding: 7px 0; font-variant-numeric: tabular-nums; position: relative; }
+.nb.done { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.nb.ragu { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.nb.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--line); background: var(--sunk); }
+.legend i.d { background: var(--ok-soft); border-color: var(--ok); }
+.legend i.r { background: var(--warn-soft); border-color: var(--warn); }
+.progress { font-size: 13px; color: var(--muted); }
+
+/* ---------- overlays ---------- */
+.overlay { position: fixed; inset: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 24px max(16px, env(safe-area-inset-left, 0px)); }
+.overlay .card { max-width: 480px; width: 100%; }
+.lock .card { border-color: var(--bad); }
+.lock h2 { color: var(--bad); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 60; background: var(--bad); color: #fff; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; max-width: calc(100% - 32px); }
+.watermark { position: fixed; inset: 0; pointer-events: none; z-index: 4; background-repeat: repeat; opacity: 1; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+.cam-box { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: var(--sunk); }
+.cam-box video { width: 100%; aspect-ratio: 4 / 3; max-width: 100%; background: var(--display); border-radius: 6px; object-fit: cover; transform: scaleX(-1); }
+.cam-ok { color: var(--ok); font-weight: 600; font-size: 14px; }
+.cam-mini { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: 132px; border-radius: 8px; overflow: hidden; border: 2px solid var(--panel); box-shadow: 0 2px 10px rgba(0,0,0,.25); background: var(--display); }
+.cam-mini video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transform: scaleX(-1); }
+.cam-mini span { position: absolute; top: 4px; left: 6px; font-family: var(--f-mono); font-size: 10px; color: #fff; background: rgba(180,35,24,.85); padding: 1px 5px; border-radius: 3px; letter-spacing: .06em; }
+.field select { border: 1px solid var(--line); background: var(--sunk); border-radius: 8px; padding: 11px 12px; font-size: 15px; }
+.done-card { max-width: 560px; margin: 0 auto; text-align: left; }
+.score { font-family: var(--f-mono); font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  .login-grid { grid-template-columns: minmax(0, 1fr); }
+  .exam { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; order: -1; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+  .qcard { padding: 18px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts div { border-right: 0; border-bottom: 1px solid var(--line); }
+  .facts div:last-child { border-bottom: 0; }
+  .save { min-width: 0; }
+  .cam-box { grid-template-columns: minmax(0, 1fr); }
+  .cam-mini { width: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ===== Tema: header navy + aksen emas (kartu putih, latar abu muda) ===== */
+:root {
+  --bg: #eef1f6; --panel: #ffffff; --sunk: #f6f8fb; --ink: #14213d; --muted: #5b6780; --line: #dde3ec;
+  --accent: #c46a00; --accent-ink: #14264a; --accent-soft: #fff1dc;
+  --gold: #f5a623; --gold-2: #ec8a12; --navy: #0f2747; --navy-2: #1c4a80;
+  --f-body: "Poppins", "Segoe UI", system-ui, sans-serif;
+  --shadow: 0 1px 2px rgba(15,39,71,.06), 0 4px 14px rgba(15,39,71,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0c1422; --panel: #142033; --sunk: #101a2a; --ink: #e6ecf5; --muted: #98a6bd; --line: #24344d;
+    --accent: #f5a623; --accent-ink: #14264a; --accent-soft: #3a2a12; --shadow: 0 1px 2px rgba(0,0,0,.3); }
+}
+:root[data-theme="dark"] { --bg: #0c1422; --panel: #142033; --sunk: #101a2a; --ink: #e6ecf5; --muted: #98a6bd; --line: #24344d;
+  --accent: #f5a623; --accent-ink: #14264a; --accent-soft: #3a2a12; --shadow: 0 1px 2px rgba(0,0,0,.3); }
+body { letter-spacing: .005em; }
+h1, h2, h3 { font-weight: 700; }
+.card, .qcard, .navbox, .stats, .tbl-wrap, .ecard, .essay, .photo, details { border-radius: 14px; box-shadow: var(--shadow); }
+.card, .qcard, .navbox { border-color: transparent; }
+.btn { border-radius: 9px; transition: border-color .15s, filter .15s, transform .05s; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: linear-gradient(180deg, var(--gold), var(--gold-2)); border-color: var(--gold-2); color: #14264a; font-weight: 700; box-shadow: 0 2px 6px rgba(236,138,18,.3); }
+.btn-primary:hover { border-color: var(--gold-2); filter: brightness(1.05); }
+.eyebrow { color: var(--accent); font-weight: 600; }
+:root[data-theme="dark"] .eyebrow { color: var(--gold); }
+
+/* header navy */
+body::before { background: var(--navy); }
+.hero { background: linear-gradient(100deg, var(--navy) 0%, #143861 55%, var(--navy-2) 100%); color: #fff; }
+.hero-in { display: flex; align-items: center; gap: 16px; padding-block: 14px; }
+.logo { width: 52px; height: 52px; flex: none; border-radius: 12px; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.logo svg { width: 36px; height: 36px; }
+.ttl { min-width: 0; flex: 1; }
+.ttl .h { font-size: 20px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; line-height: 1.2; margin: 0; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl .s { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hpills { display: flex; gap: 8px; align-items: center; flex: none; }
+.hpill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.06); color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; font-family: var(--f-body); }
+button.hpill:hover { background: rgba(255,255,255,.16); }
+.hpill.plain { border-color: transparent; background: none; padding-inline: 4px; opacity: .85; font-weight: 500; }
+.navrow { background: linear-gradient(100deg, var(--navy) 0%, #143861 55%, var(--navy-2) 100%); border-bottom: 3px solid var(--gold); }
+.navrow .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.navrow .tabs::-webkit-scrollbar { display: none; }
+.navrow .tab, .navrow .step { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; color: rgba(255,255,255,.86); padding: 10px 16px; border-radius: 9px 9px 0 0; font-weight: 600; font-size: 14px; white-space: nowrap; border-bottom: 0; }
+.navrow .tab:hover { background: rgba(255,255,255,.08); color: #fff; }
+.navrow .tab[aria-selected="true"], .navrow .step.on { background: rgba(255,255,255,.16); color: #fff; box-shadow: inset 0 -3px 0 var(--gold); }
+.navrow .step.done { color: rgba(255,255,255,.6); }
+.ic { font-size: 15px; line-height: 1; }
+.badge { background: var(--gold); color: #14264a; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 7px; line-height: 1.5; }
+.badge:empty { display: none; }
+.demo-bar { border-bottom: 0; }
+@media (max-width: 720px) {
+  .ttl .h { font-size: 15px; } .ttl .s { font-size: 10px; }
+  .logo { width: 42px; height: 42px; } .logo svg { width: 28px; height: 28px; }
+  .hide-sm { display: none !important; }
+  .navrow .tab, .navrow .step { padding: 9px 11px; font-size: 13px; }
+}
+
+/* Halaman mahasiswa */
+.screen { padding-block: 28px 48px; }
+.login-grid .card:first-child { border-top: 4px solid var(--gold); }
+.rules li::before { background: var(--gold); color: #14264a; }
+.tag { border-radius: 99px; padding: 3px 10px; background: var(--sunk); font-family: var(--f-body); font-weight: 500; }
+.facts { border: 0; background: var(--sunk); border-radius: 12px; }
+.facts div { border-color: var(--line); }
+.topbar { background: linear-gradient(100deg, var(--navy) 0%, #143861 55%, var(--navy-2) 100%); border-bottom: 3px solid var(--gold); color: #fff; }
+.topbar .who .s { color: rgba(255,255,255,.7); }
+.topbar .save { color: rgba(255,255,255,.75); }
+.topbar .save.bad { color: #ffb4a9; }
+.topbar .viol small { color: rgba(255,255,255,.7); }
+.topbar .dots i { border-color: rgba(255,255,255,.45); background: rgba(255,255,255,.08); }
+.topbar .dots i.on { background: #ff6b5b; border-color: #ff6b5b; }
+.topbar .meter { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.2); color: var(--gold); border-radius: 10px; }
+.topbar .meter small { color: rgba(255,255,255,.65); }
+.lang { display: flex; flex-direction: column; gap: 3px; }
+.lang small { font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; color: rgba(255,255,255,.7); text-transform: uppercase; }
+.lang select { font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.22); color: #fff; }
+.lang select option { color: #17212b; }
+.navbox h3 { color: var(--accent); }
+.nb { border-radius: 8px; }
+.nb.cur { outline-color: var(--gold); }
+.opt { border-radius: 12px; transition: border-color .15s, background .15s; }
+.opt[aria-checked="true"] { border-color: var(--gold-2); background: var(--accent-soft); }
+.opt[aria-checked="true"] .l { background: linear-gradient(180deg, var(--gold), var(--gold-2)); color: #14264a; border-color: var(--gold-2); }
+.qtype { color: var(--accent); font-weight: 600; }
+.done-card { border-top: 4px solid var(--gold); }
+.field select { font-family: var(--f-body); }
+
+/* Panduan izin kamera */
+.camhelp .card { max-width: 560px; padding: 0; overflow: hidden; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+.camhelp .ch-head { background: linear-gradient(100deg, var(--navy), var(--navy-2)); color: #fff; border-bottom: 3px solid var(--gold); padding: 16px 20px; display: flex; gap: 12px; align-items: center; }
+.camhelp .ch-head h2 { color: #fff; font-size: 18px; }
+.camhelp .ch-head .s { color: var(--gold); font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.camhelp .ch-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.camhelp .ch-foot { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.diag { border-radius: 10px; padding: 10px 12px; font-size: 14px; background: var(--warn-soft); color: var(--warn); }
+.diag.bad { background: var(--bad-soft); color: var(--bad); }
+.diag b { display: block; margin-bottom: 2px; }
+.ch-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ch-tabs button { border: 1px solid var(--line); background: var(--sunk); border-radius: 99px; padding: 5px 11px; font-size: 13px; font-weight: 500; }
+.ch-tabs button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ch-steps { margin: 0; padding: 0; list-style: none; counter-reset: c; display: flex; flex-direction: column; gap: 10px; }
+.ch-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; font-size: 14.5px; }
+.ch-steps li::before { counter-increment: c; content: counter(c); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #14264a; font-size: 12px; font-weight: 700; }
+.ch-site { font-family: var(--f-mono); background: var(--sunk); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 13px; -webkit-user-select: text; user-select: text; }
+.ch-extra { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px; }
+.logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.opt .tx img { display: block; max-width: min(100%, 320px); max-height: 200px; border-radius: 8px; border: 1px solid var(--line); background: #fff; margin-bottom: 4px; -webkit-user-drag: none; }
+.qimg { margin: -6px 0 20px; }
+.qimg img { display: block; max-width: 100%; max-height: 420px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: zoom-in; -webkit-user-drag: none; }
+.qimg.besar img { max-height: none; cursor: zoom-out; }
+.pindah { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; background: var(--accent-soft); border: 2px solid var(--gold); border-radius: 14px; padding: 16px 18px; }
+.pindah .btn { align-self: flex-start; text-decoration: none; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; text-decoration: underline; font-size: 14px; }
+</style>
+
+<div id="demoBar" class="demo-bar" hidden>
+  <div class="wrap" data-en="Preview mode: sample questions, answers are not sent anywhere. Sign in with any NIM and the access code <b>DEMO</b>.">Mode pratinjau: soal contoh, jawaban tidak dikirim ke mana pun. Masuk dengan NIM bebas dan kode akses <b>DEMO</b>.</div>
+</div>
+
+<header id="appHead">
+  <div class="hero">
+    <div class="wrap hero-in">
+      <div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 32a16 16 0 1 1 32 0" fill="none" stroke="#0f2747" stroke-width="4.5" stroke-linecap="round"/><path d="M12.5 32a11.5 11.5 0 0 1 4-8.7" fill="none" stroke="#f5a623" stroke-width="4.5" stroke-linecap="round"/><path d="M24 32 33 19" stroke="#ec8a12" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="32" r="4" fill="#0f2747"/><rect x="14" y="38" width="20" height="4" rx="2" fill="#1c4a80"/></svg></div>
+      <div class="ttl"><div class="h">Ujian Online</div><div class="s" id="hSub">Ruang ujian daring mahasiswa</div></div>
+      <div class="hpills">
+        <span class="hpill plain hide-sm" id="hJam">🕘 --.--</span>
+        <span class="hpill">🔒 Mode aman</span>
+      </div>
+    </div>
+  </div>
+  <div class="navrow">
+    <div class="wrap">
+      <nav class="tabs" aria-label="Tahapan ujian">
+        <span class="step" data-step="scrLogin"><span class="ic">🔑</span>Masuk</span>
+        <span class="step" data-step="scrReady"><span class="ic">📷</span>Persiapan</span>
+        <span class="step" data-step="scrExam"><span class="ic">📝</span>Mengerjakan</span>
+        <span class="step" data-step="scrDone"><span class="ic">✅</span>Selesai</span>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<!-- ============ LOGIN ============ -->
+<section id="scrLogin" class="screen">
+  <div class="wrap">
+    <div class="login-grid">
+      <div id="pindahBox" class="pindah" hidden>
+        <b>📷 Ujian ini memakai kamera</b>
+        <span>Halaman ini tidak dapat menyalakan kamera. Buka halaman ujian versi kamera, lalu masuk di sana.</span>
+        <a id="pindahLink" class="btn btn-primary" target="_blank" rel="noopener">Buka halaman ujian versi kamera</a>
+      </div>
+      <form id="loginForm" class="card stack" autocomplete="off" novalidate>
+        <div class="stack" style="gap:6px">
+          <div class="eyebrow">Ujian daring · Instrumentasi Migas</div>
+          <h1 id="loginTitle">Masuk ruang ujian</h1>
+          <p class="muted" style="margin:0">Gunakan NIM dan kode akses pribadi yang diberikan dosen. Kode hanya berlaku untuk NIM Anda.</p>
+        </div>
+        <div class="field">
+          <label for="ujian">Ujian</label>
+          <select id="ujian" required><option value="">Memuat daftar ujian…</option></select>
+        </div>
+        <div class="field" id="fBahasa" hidden>
+          <label for="bahasa">🌐 Bahasa / Language</label>
+          <select id="bahasa"></select>
+        </div>
+        <div class="field">
+          <label for="nim">NIM</label>
+          <input id="nim" name="nim" inputmode="numeric" maxlength="20" placeholder="contoh: 2023001" required>
+        </div>
+        <div class="field">
+          <label for="kode">Kode akses</label>
+          <input id="kode" name="kode" maxlength="12" placeholder="6 karakter" style="text-transform:uppercase" required>
+        </div>
+        <label class="check"><input type="checkbox" id="setuju"> <span>Saya mengerjakan ujian ini sendiri dan mematuhi tata tertib di samping.</span></label>
+        <div id="loginErr" class="err" hidden></div>
+        <button id="btnLogin" class="btn btn-primary btn-lg" type="submit">Masuk</button>
+      </form>
+
+      <div class="card stack">
+        <h2>Tata tertib ujian</h2>
+        <ol class="rules">
+          <li><span data-en="The exam runs in <b>full screen</b>. Leaving full screen, switching tabs or opening other apps is recorded as a <b>violation</b> with its time.">Ujian berjalan dalam <b>layar penuh</b>. Keluar dari layar penuh, berpindah tab, atau membuka aplikasi lain dicatat sebagai <b>pelanggaran</b> beserta waktunya.</span></li>
+          <li><span data-en="If violations reach the limit set by your lecturer, your answers are <b>submitted automatically</b> right away.">Jika pelanggaran mencapai batas yang ditetapkan dosen, jawaban Anda <b>otomatis dikumpulkan</b> saat itu juga.</span></li>
+          <li><span data-en="Copy, paste, right-click and printing are disabled. Essay answers must be typed directly.">Salin, tempel, klik kanan, dan pencetakan dinonaktifkan. Jawaban esai harus diketik langsung.</span></li>
+          <li><span data-en="If enabled by your lecturer, the <b>camera</b> takes your photo periodically and at each violation. Only the lecturer can see the photos.">Bila diaktifkan dosen, <b>kamera</b> mengambil foto Anda secara berkala dan saat terjadi pelanggaran. Foto hanya dapat dilihat dosen pengampu.</span></li>
+          <li><span data-en="The order of questions and answer options differs for each student.">Urutan soal dan pilihan jawaban setiap mahasiswa berbeda.</span></li>
+          <li><span data-en="Answers are saved automatically. If your connection or device fails, sign in again with the same NIM and code; the timer keeps running.">Jawaban tersimpan otomatis. Bila koneksi atau perangkat bermasalah, masuk lagi dengan NIM dan kode yang sama; waktu tetap berjalan.</span></li>
+          <li><span data-en="Opening the exam on a second device closes the session on the first one and is recorded in the proctoring log.">Membuka ujian di perangkat kedua akan menutup sesi di perangkat pertama dan tercatat di log pengawas.</span></li>
+        </ol>
+        <div class="tagline"><span class="tag">PG dinilai otomatis</span><span class="tag">Esai dinilai dosen</span><span class="tag">Log pengawasan</span><span class="tag">Foto webcam</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ READY ============ -->
+<section id="scrReady" class="screen" hidden>
+  <div class="wrap">
+    <div class="card stack ready">
+      <div class="stack" style="gap:4px">
+        <div class="eyebrow" id="rdWho"></div>
+        <h1 id="rdTitle"></h1>
+      </div>
+      <div class="facts">
+        <div><b id="rdPG">0</b><span>soal pilihan ganda</span></div>
+        <div><b id="rdES">0</b><span>soal esai</span></div>
+        <div><b id="rdTime">0</b><span>menit tersisa</span></div>
+      </div>
+      <p style="margin:0">Batas pelanggaran: <b id="rdMax"></b>. Setelah Anda menekan tombol di bawah, layar akan masuk mode penuh dan waktu terus berjalan sampai ujian dikumpulkan.</p>
+      <div id="camBox" class="cam-box" hidden>
+        <video id="camPrev" muted playsinline autoplay></video>
+        <div class="stack" style="gap:8px">
+          <b>Pengawasan kamera <span id="camWajib" class="muted" style="font-weight:400"></span></b>
+          <p style="margin:0;font-size:14px" id="camInfo"></p>
+          <button class="btn" id="btnCam" type="button">Izinkan kamera</button>
+          <div id="camOk" class="cam-ok" hidden>Kamera aktif. Pastikan wajah Anda terlihat jelas.</div>
+          <div id="camErr" class="err" hidden></div>
+          <button class="linkbtn" id="btnCamHelp" type="button" hidden>Lihat cara mengizinkan kamera</button>
+        </div>
+      </div>
+      <div id="rdNote" class="err" hidden></div>
+      <button id="btnStart" class="btn btn-primary btn-lg">Mulai ujian dalam layar penuh</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EXAM ============ -->
+<section id="scrExam" hidden>
+  <header class="topbar">
+    <div class="wrap">
+      <div class="who">
+        <div class="t" id="exTitle"></div>
+        <div class="s" id="exWho"></div>
+      </div>
+      <div class="save" id="saveState" aria-live="polite">Belum disimpan</div>
+      <div class="viol" title="Pelanggaran tercatat">
+        <small>Pelanggaran</small>
+        <div class="dots" id="dots"></div>
+      </div>
+      <div class="lang" id="exBahasaBox" hidden><small>Bahasa soal</small><select id="exBahasa" aria-label="Bahasa soal / Question language"></select></div>
+      <div class="meter" id="meter"><small>Sisa waktu</small><b id="timer">--:--:--</b></div>
+    </div>
+  </header>
+  <div class="wrap">
+    <div class="exam">
+      <article class="qcard" id="qcard" aria-live="polite">
+        <div class="qhead">
+          <span class="qtype" id="qType"></span>
+          <button class="btn flag" id="btnFlag" aria-pressed="false" type="button">Tandai ragu-ragu</button>
+        </div>
+        <p class="qtext" id="qText"></p>
+        <figure class="qimg" id="qImgBox" hidden><img id="qImg" alt="Gambar soal" draggable="false"></figure>
+        <div id="qBody"></div>
+        <div class="qfoot">
+          <button class="btn" id="btnPrev" type="button">← Sebelumnya</button>
+          <button class="btn btn-primary" id="btnNext" type="button">Berikutnya →</button>
+        </div>
+      </article>
+      <aside class="side">
+        <div class="navbox">
+          <h3>Pilihan ganda</h3>
+          <div class="grid" id="navPG"></div>
+          <h3 style="margin-top:16px">Esai</h3>
+          <div class="grid" id="navES"></div>
+          <div class="legend"><span><i class="d"></i>Dijawab</span><span><i class="r"></i>Ragu-ragu</span><span><i></i>Belum</span></div>
+        </div>
+        <div class="navbox stack" style="gap:10px">
+          <div class="progress" id="progress"></div>
+          <button class="btn btn-primary" id="btnSubmit" type="button">Kumpulkan ujian</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DONE ============ -->
+<section id="scrDone" class="screen" hidden>
+  <div class="wrap">
+    <div class="card stack done-card">
+      <div class="eyebrow">Ujian selesai</div>
+      <h1>Jawaban Anda sudah diterima</h1>
+      <p class="muted" style="margin:0" id="doneMsg"></p>
+      <div id="doneScore" hidden>
+        <div class="score" id="scoreVal"></div>
+        <div class="muted" id="scoreSub"></div>
+      </div>
+      <p style="margin:0">Anda boleh menutup halaman ini.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OVERLAYS ============ -->
+<div id="lock" class="overlay lock" hidden>
+  <div class="card stack">
+    <h2 id="lockTitle">Anda keluar dari layar penuh</h2>
+    <p style="margin:0" id="lockMsg"></p>
+    <button class="btn btn-primary btn-lg" id="btnRefs">Kembali ke layar penuh</button>
+  </div>
+</div>
+
+<div id="confirm" class="overlay" hidden>
+  <div class="card stack" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+    <h2 id="cfTitle">Kumpulkan ujian sekarang?</h2>
+    <p style="margin:0" id="cfMsg"></p>
+    <div class="row">
+      <button class="btn" id="cfNo">Periksa lagi</button>
+      <button class="btn btn-primary" id="cfYes">Ya, kumpulkan</button>
+    </div>
+  </div>
+</div>
+
+<div id="sending" class="overlay" hidden>
+  <div class="card stack">
+    <h2 id="sdTitle">Mengirim jawaban…</h2>
+    <p style="margin:0" class="muted" id="sdMsg">Jangan tutup halaman ini.</p>
+    <div id="sdErr" class="err" hidden></div>
+    <button class="btn btn-primary" id="sdRetry" hidden>Coba kirim lagi</button>
+  </div>
+</div>
+
+<div id="camHelp" class="overlay camhelp" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="chTitle">
+    <div class="ch-head"><span style="font-size:26px">📷</span><div><div class="s">Panduan</div><h2 id="chTitle">Cara mengizinkan kamera</h2></div></div>
+    <div class="ch-body">
+      <div id="chDiag" class="diag"></div>
+      <div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Perangkat dan peramban Anda <span class="muted" style="font-weight:400">(terdeteksi otomatis, bisa diganti)</span></div>
+        <div class="ch-tabs" id="chTabs"></div>
+      </div>
+      <ol class="ch-steps" id="chSteps"></ol>
+      <div class="ch-extra" id="chExtra"></div>
+    </div>
+    <div class="ch-foot">
+      <a class="btn btn-primary" id="chPindah" target="_blank" rel="noopener" hidden style="text-decoration:none">Buka halaman versi kamera</a>
+      <button class="btn" id="chClose" type="button">Tutup</button>
+      <button class="btn btn-primary" id="chRetry" type="button">Sudah, coba lagi</button>
+    </div>
+  </div>
+</div>
+
+<div id="camMini" class="cam-mini" hidden><video id="camMiniV" muted playsinline autoplay></video><span>● KAMERA</span></div>
+<div id="toast" class="toast" role="alert" hidden></div>
+<div id="watermark" class="watermark" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= Backend: Apps Script atau demo ================= */
+  var LIVE = !!(window.google && google.script && google.script.run);
+  /* Alamat aplikasi web (/exec). Diisi otomatis oleh tombol "Siapkan index.html" di Panel Dosen untuk hosting luar. */
+  var API_URL = window.EXEC_URL || '';
+  var REMOTE = !LIVE && /^https:\/\/script\.google(usercontent)?\.com\//.test(API_URL);
+  var DEMO = !LIVE && !REMOTE;
+
+  var DEMO_PG = [
+    { id: '1', q: 'Pada sistem sinyal 4–20 mA, mengapa batas bawah ditetapkan 4 mA dan bukan 0 mA?', o: ['Agar konsumsi daya transmitter lebih kecil', 'Agar kerusakan atau kabel putus dapat dideteksi karena arus turun di bawah 4 mA', 'Karena 4 mA adalah arus maksimum yang aman di area berbahaya', 'Agar sinyal tidak terpengaruh frekuensi HART'], k: 'B' },
+    { id: '2', q: 'Sensor suhu dengan rentang −50 °C sampai 800 °C dikonversi ke 4–20 mA secara linier. Berapa arus keluaran pada suhu 375 °C?', o: ['10 mA', '11,1 mA', '12 mA', '13,5 mA', '16 mA'], k: 'C' },
+    { id: '3', q: 'Protokol HART menumpangkan sinyal digital di atas arus 4–20 mA menggunakan teknik…', o: ['Pulse Width Modulation (PWM)', 'Amplitude Modulation (AM)', 'Frequency Shift Keying (FSK)', 'Time Division Multiplexing (TDM)'], k: 'C' },
+    { id: '4', q: 'Batas Kesalahan yang Diizinkan (BKD) untuk instrumen custody transfer gas alam/minyak adalah…', o: ['±0,025 % FS', '±0,1 % FS', '±0,25 % FS', '±0,5 % FS', 'Bebas, disepakati pengguna'], k: 'C' },
+    { id: '5', q: 'Perangkat dengan rating IP67 berarti…', o: ['Terlindung dari partikel >1 mm dan semprotan air dari segala arah', 'Kedap debu dan tahan perendaman hingga 1 m selama 30 menit', 'Kedap debu dan tahan semburan air panas bertekanan tinggi', 'Terlindung dari jari dan tetesan air vertikal'], k: 'B' },
+    { id: '6', q: 'Pada analisis FMEA, sebuah mode kegagalan memiliki Severity 9, Occurrence 7, dan Detection 6. Nilai RPN-nya adalah…', o: ['22', '63', '126', '378', '540'], k: 'D' },
+    { id: '7', q: 'Kerusakan trim control valve dengan permukaan kasar dan berlubang-lubang (pitted) akibat runtuhnya gelembung uap setelah vena contracta adalah ciri…', o: ['Flashing', 'Kavitasi', 'Erosi partikel padat', 'Korosi galvanik'], k: 'B' },
+    { id: '8', q: 'Control valve bertipe aktuator Air-to-Open. Jika suplai udara instrumen hilang, posisi katup akan…', o: ['Tetap di posisi terakhir', 'Membuka penuh (fail-open)', 'Menutup penuh (fail-closed)', 'Membuka 50 %'], k: 'C', img: 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22520%22%20height%3D%22220%22%20viewBox%3D%220%200%20520%20220%22%20font-family%3D%22Arial%22%20font-size%3D%2213%22%3E%3Crect%20width%3D%22520%22%20height%3D%22220%22%20fill%3D%22%23fff%22/%3E%3Cline%20x1%3D%2220%22%20y1%3D%22170%22%20x2%3D%22500%22%20y2%3D%22170%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M230%20150%20L290%20190%20L290%20150%20L230%20190%20Z%22%20fill%3D%22%23dde3ec%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%222%22/%3E%3Cline%20x1%3D%22260%22%20y1%3D%22170%22%20x2%3D%22260%22%20y2%3D%22100%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%223%22/%3E%3Cpath%20d%3D%22M210%20100%20Q260%2040%20310%20100%20Z%22%20fill%3D%22%23f5a623%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%222%22/%3E%3Cline%20x1%3D%22310%22%20y1%3D%2275%22%20x2%3D%22400%22%20y2%3D%2275%22%20stroke%3D%22%231c4a80%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%226%204%22/%3E%3Ctext%20x%3D%22405%22%20y%3D%2279%22%20fill%3D%22%231c4a80%22%3EUdara%20instrumen%3C/text%3E%3Ctext%20x%3D%22330%22%20y%3D%2260%22%20fill%3D%22%2314213d%22%3EAktuator%20ATO%3C/text%3E%3Ctext%20x%3D%2230%22%20y%3D%22160%22%20fill%3D%22%2314213d%22%3EAliran%20%E2%86%92%3C/text%3E%3Ctext%20x%3D%22300%22%20y%3D%22205%22%20fill%3D%22%2314213d%22%3EControl%20valve%3C/text%3E%3C/svg%3E' }
+  ];
+  DEMO_PG.push({ id: '9', q: 'Simbol P&ID manakah yang menunjukkan gate valve dengan aktuator (control valve)?', o: ['Gate valve manual', 'Butterfly valve', 'Control valve', 'Check valve'], oi: ['data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22120%22%20viewBox%3D%220%200%20240%20120%22%3E%3Crect%20width%3D%22240%22%20height%3D%22120%22%20fill%3D%22%23fff%22/%3E%3Cline%20x1%3D%2220%22%20y1%3D%2260%22%20x2%3D%22220%22%20y2%3D%2260%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M95%2040%20L145%2080%20L145%2040%20L95%2080%20Z%22%20fill%3D%22%23dde3ec%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%222%22/%3E%3C/svg%3E', 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22120%22%20viewBox%3D%220%200%20240%20120%22%3E%3Crect%20width%3D%22240%22%20height%3D%22120%22%20fill%3D%22%23fff%22/%3E%3Cline%20x1%3D%2220%22%20y1%3D%2260%22%20x2%3D%22220%22%20y2%3D%2260%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2260%22%20r%3D%2222%22%20fill%3D%22%23dde3ec%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%222%22/%3E%3Cline%20x1%3D%22104%22%20y1%3D%2276%22%20x2%3D%22136%22%20y2%3D%2244%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3C/svg%3E', 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22120%22%20viewBox%3D%220%200%20240%20120%22%3E%3Crect%20width%3D%22240%22%20height%3D%22120%22%20fill%3D%22%23fff%22/%3E%3Cline%20x1%3D%2220%22%20y1%3D%2260%22%20x2%3D%22220%22%20y2%3D%2260%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M95%2040%20L145%2080%20L145%2040%20L95%2080%20Z%22%20fill%3D%22%23dde3ec%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%222%22/%3E%3Cline%20x1%3D%22120%22%20y1%3D%2260%22%20x2%3D%22120%22%20y2%3D%2220%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2220%22%20r%3D%2210%22%20fill%3D%22%23f5a623%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%222%22/%3E%3C/svg%3E', 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22120%22%20viewBox%3D%220%200%20240%20120%22%3E%3Crect%20width%3D%22240%22%20height%3D%22120%22%20fill%3D%22%23fff%22/%3E%3Cline%20x1%3D%2220%22%20y1%3D%2260%22%20x2%3D%22220%22%20y2%3D%2260%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Crect%20x%3D%22100%22%20y%3D%2240%22%20width%3D%2240%22%20height%3D%2240%22%20fill%3D%22%23dde3ec%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%222%22/%3E%3Cline%20x1%3D%22100%22%20y1%3D%2280%22%20x2%3D%22140%22%20y2%3D%2240%22%20stroke%3D%22%2314213d%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3C/svg%3E'], k: 'C' });
+  var DEMO_ES = [
+    { id: 'E1', q: 'Studi kasus PT-204: sinyal pressure transmitter membeku (flatline) di DCS selama 12 jam. Ditemukan sumbatan lilin hidrokarbon di pipa impuls yang dipasang mendatar, dan steam trap pada steam tracing macet tertutup.\n\nJelaskan penyebab fisik, penyebab manusia, dan penyebab sistemik kegagalan ini, serta tindakan CAPA yang Anda usulkan.', bobot: 60 },
+    { id: 'E2', q: 'Jelaskan perbedaan preventive, predictive, dan corrective maintenance. Berikan masing-masing satu contoh pada transmitter tekanan atau control valve.', bobot: 40 }
+  ];
+
+  var DEMO_EN = {
+    '1': { q: 'In a 4–20 mA signal system, why is the lower limit set at 4 mA rather than 0 mA?', opsi: { A: 'To reduce the transmitter\'s power consumption', B: 'So that faults or broken wires can be detected because the current drops below 4 mA', C: 'Because 4 mA is the maximum safe current in hazardous areas', D: 'So the signal is not affected by the HART frequency' } },
+    '2': { q: 'A temperature sensor with a range of −50 °C to 800 °C is converted linearly to 4–20 mA. What is the output current at 375 °C?', opsi: {} },
+    '3': { q: 'The HART protocol superimposes a digital signal on the 4–20 mA current using…', opsi: {} },
+    '4': { q: 'The Maximum Permissible Error (MPE) for natural gas/oil custody transfer instruments is…', opsi: { E: 'Free, agreed by the user' } },
+    '5': { q: 'A device rated IP67 means…', opsi: { A: 'Protected against particles >1 mm and water spray from any direction', B: 'Dust-tight and withstands immersion up to 1 m for 30 minutes', C: 'Dust-tight and withstands high-pressure hot water jets', D: 'Protected against fingers and vertically dripping water' } },
+    '6': { q: 'In an FMEA, a failure mode has Severity 9, Occurrence 7 and Detection 6. Its RPN is…', opsi: {} },
+    '7': { q: 'Damage to a control valve trim with a rough, pitted surface caused by vapour bubbles collapsing after the vena contracta is a sign of…', opsi: { B: 'Cavitation', C: 'Solid particle erosion', D: 'Galvanic corrosion' } },
+    '8': { q: 'A control valve has an Air-to-Open actuator. If the instrument air supply is lost, the valve will…', opsi: { A: 'Stay in its last position', B: 'Open fully (fail-open)', C: 'Close fully (fail-closed)', D: 'Open 50 %' } },
+    '9': { q: 'Which P&ID symbol shows a valve with an actuator (control valve)?', opsi: { A: 'Manual gate valve', B: 'Butterfly valve', C: 'Control valve', D: 'Check valve' } },
+    'E1': { q: 'Case study PT-204: a pressure transmitter signal froze (flatlined) in the DCS for 12 hours. A hydrocarbon wax plug was found in the impulse line, which was installed horizontally, and the steam trap on the steam tracing was stuck closed.\n\nExplain the physical, human and systemic causes of this failure, and the CAPA actions you propose.' },
+    'E2': { q: 'Explain the difference between preventive, predictive and corrective maintenance. Give one example of each for a pressure transmitter or a control valve.' }
+  };
+
+  function seeded(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    var a = h >>> 0;
+    return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function shuffle(arr, rnd) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  var demo = {
+    s: null, v: 0, max: 3,
+    daftarUjian: function () { return [{ kode: 'DEMO-UTS', judul: 'UTS Pengoperasian dan Pemeliharaan Instrumentasi Migas (pratinjau)', durasi: 20, buka: '' }]; },
+    unggahFoto: function () { return { ok: true }; },
+    terjemahanSesi: function (t, b) { return { bahasa: b, soal: b === 'en' ? DEMO_EN : {} }; },
+    mulaiUjian: function (kodeUjian, nim, kode) {
+      if (String(kode).trim().toUpperCase() !== 'DEMO') throw new Error('Kode akses salah. Di mode pratinjau, gunakan kode DEMO.');
+      var rnd = seeded('demo|' + nim), L = 'ABCDE';
+      var pg = shuffle(DEMO_PG.map(function (x) {
+        return { id: x.id, q: x.q, img: x.img || '', opsi: shuffle(x.o.map(function (t, i) { return { k: L[i], t: t, img: x.oi ? x.oi[i] : '' }; }), rnd) };
+      }), rnd);
+      var now = Date.now();
+      this.v = 0;
+      return { token: 'demo', kodeUjian: kodeUjian, webcam: 'opsional', interval: 30, nim: String(nim), nama: 'Mahasiswa Pratinjau', kelas: 'Demo', judul: 'UTS Pengoperasian dan Pemeliharaan Instrumentasi Migas',
+        batas: now + 20 * 60000, serverNow: now, pelanggaran: 0, maxPelanggaran: this.max, wajibFullscreen: true,
+        pg: pg, essay: DEMO_ES.map(function (e) { return { id: e.id, q: e.q, bobot: e.bobot }; }), draft: null };
+    },
+    simpanDraft: function () { return { ok: true, serverNow: Date.now(), paksa: this.v >= this.max }; },
+    catatKejadian: function (t, j, d, hitung) { if (hitung) this.v++; return { ok: true, pelanggaran: this.v, max: this.max, paksa: this.v >= this.max }; },
+    kumpulkan: function (t, jw) {
+      var b = 0; DEMO_PG.forEach(function (x) { if ((jw.pg || {})[x.id] === x.k) b++; });
+      return { ok: true, tampilNilai: true, nilaiPG: Math.round(b / DEMO_PG.length * 1000) / 10, benar: b, jumlah: DEMO_PG.length };
+    }
+  };
+
+  function api(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (LIVE) {
+      return new Promise(function (res, rej) {
+        var r = google.script.run.withSuccessHandler(res).withFailureHandler(function (e) { rej(e && e.message ? e : new Error(String(e))); });
+        if (typeof r[fn] !== 'function') { rej(new Error('Fungsi "' + fn + '" belum ada di server. Tempel ulang Code.gs, simpan, lalu Kelola deployment → Edit → Versi baru, dan muat ulang halaman ini.')); return; }
+        r[fn].apply(r, args);
+      });
+    }
+    if (REMOTE) {
+      var kirim = function (sisa) {
+        return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow' })
+          .then(function (r) { if (!r.ok) throw new Error('Server ' + r.status); return r.json(); })
+          .catch(function (e) { if (sisa > 0) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return kirim(sisa - 1); }); throw new Error('Koneksi ke server gagal. Periksa internet Anda lalu coba lagi.'); });
+      };
+      return kirim(fn === 'mulaiUjian' || fn === 'kumpulkan' ? 1 : 2).then(function (j) { if (!j.ok) throw new Error(j.error || 'Terjadi kesalahan.'); return j.data; });
+    }
+    return new Promise(function (res, rej) {
+      setTimeout(function () { try { res(demo[fn].apply(demo, args)); } catch (e) { rej(e); } }, 350);
+    });
+  }
+
+  /* ================= Helpers ================= */
+  function $(id) { return document.getElementById(id); }
+  var URUT = ['scrLogin', 'scrReady', 'scrExam', 'scrDone'];
+  function show(id) {
+    URUT.forEach(function (s) { $(s).hidden = s !== id; });
+    $('appHead').hidden = id === 'scrExam';
+    Array.prototype.forEach.call(document.querySelectorAll('.step'), function (el) {
+      var i = URUT.indexOf(el.getAttribute('data-step')), k = URUT.indexOf(id);
+      el.className = 'step' + (i === k ? ' on' : i < k ? ' done' : '');
+    });
+    window.scrollTo(0, 0);
+  }
+  function jam() { var d = new Date(); $('hJam').textContent = '🕘 ' + ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); }
+  jam(); setInterval(jam, 15000);
+  show('scrLogin');
+  function store(key, val) { try { if (val === undefined) return JSON.parse(localStorage.getItem(key) || 'null'); localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } }
+  function cleanMsg(e) { var m = (e && e.message) || String(e || 'Terjadi kesalahan.'); return m.replace(/^Exception:\s*/, '').replace(/^Error:\s*/, ''); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var fsEnabled = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  function inFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function enterFs() {
+    var el = document.documentElement;
+    var f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!f) return Promise.reject(new Error('unsupported'));
+    try { var p = f.call(el); return p && p.then ? p : Promise.resolve(); } catch (e) { return Promise.reject(e); }
+  }
+  function exitFs() { try { if (inFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+
+
+  /* ================= Bahasa (Indonesia / English) ================= */
+  var BHS = 'id', LANG = 'id', DAFTAR_BAHASA = [{ kode: 'id', nama: 'Bahasa Indonesia' }];
+  var EN = {
+    'Ujian Online': 'Online Exam', 'Ruang ujian daring mahasiswa': 'Student online exam room', '🔒 Mode aman': '🔒 Secure mode',
+    'Masuk': 'Sign in', 'Persiapan': 'Preparation', 'Mengerjakan': 'Exam', 'Selesai': 'Finished',
+    '📷 Ujian ini memakai kamera': '📷 This exam uses the camera',
+    'Halaman ini tidak dapat menyalakan kamera. Buka halaman ujian versi kamera, lalu masuk di sana.': 'This page cannot turn on the camera. Open the camera-enabled exam page and sign in there.',
+    'Buka halaman ujian versi kamera': 'Open the camera-enabled exam page', 'Buka halaman versi kamera': 'Open the camera page',
+    'Ujian daring · Instrumentasi Migas': 'Online exam · Oil & Gas Instrumentation', 'Masuk ruang ujian': 'Enter the exam room',
+    'Gunakan NIM dan kode akses pribadi yang diberikan dosen. Kode hanya berlaku untuk NIM Anda.': 'Use your student ID (NIM) and the personal access code from your lecturer. The code only works with your NIM.',
+    'Ujian': 'Exam', 'Memuat daftar ujian…': 'Loading exams…', 'Kode akses': 'Access code', 'Bahasa ujian': 'Exam language',
+    'contoh: 2023001': 'e.g. 2023001', '6 karakter': '6 characters',
+    'Saya mengerjakan ujian ini sendiri dan mematuhi tata tertib di samping.': 'I am taking this exam on my own and will follow the exam rules.',
+    'Tata tertib ujian': 'Exam rules', 'PG dinilai otomatis': 'Multiple choice graded automatically', 'Esai dinilai dosen': 'Essays graded by the lecturer',
+    'Log pengawasan': 'Proctoring log', 'Foto webcam': 'Webcam photos',
+    'soal pilihan ganda': 'multiple-choice questions', 'soal esai': 'essay questions', 'menit tersisa': 'minutes left',
+    'Batas pelanggaran:': 'Violation limit:',
+    '. Setelah Anda menekan tombol di bawah, layar akan masuk mode penuh dan waktu terus berjalan sampai ujian dikumpulkan.': '. When you press the button below, the screen switches to full screen and the timer runs until you submit.',
+    'Pengawasan kamera': 'Camera proctoring', 'Izinkan kamera': 'Allow camera', 'Kamera aktif. Pastikan wajah Anda terlihat jelas.': 'Camera is on. Make sure your face is clearly visible.',
+    'Lihat cara mengizinkan kamera': 'How to allow the camera', 'Mulai ujian dalam layar penuh': 'Start the exam in full screen',
+    'Belum disimpan': 'Not saved yet', 'Pelanggaran': 'Violations', 'Sisa waktu': 'Time left', 'Tandai ragu-ragu': 'Mark as unsure',
+    'Ditandai ragu-ragu': 'Marked as unsure', '← Sebelumnya': '← Previous', 'Berikutnya →': 'Next →', 'Selesai, periksa →': 'Done, review →',
+    'Pilihan ganda': 'Multiple choice', 'Esai': 'Essay', 'Dijawab': 'Answered', 'Ragu-ragu': 'Unsure', 'Belum': 'Not yet', 'Kumpulkan ujian': 'Submit exam',
+    'Ujian selesai': 'Exam finished', 'Jawaban Anda sudah diterima': 'Your answers have been received', 'Anda boleh menutup halaman ini.': 'You may close this page.',
+    'Sesi ujian berakhir di perangkat ini': 'The exam session ended on this device',
+    'Anda keluar dari layar penuh': 'You left full screen', 'Kembali ke layar penuh': 'Return to full screen',
+    'Kumpulkan ujian sekarang?': 'Submit the exam now?', 'Periksa lagi': 'Review again', 'Ya, kumpulkan': 'Yes, submit',
+    'Mengirim jawaban…': 'Sending answers…', 'Jangan tutup halaman ini.': 'Do not close this page.', 'Coba kirim lagi': 'Try sending again',
+    'Panduan': 'Guide', 'Cara mengizinkan kamera': 'How to allow the camera', 'Tutup': 'Close', 'Sudah, coba lagi': 'Done, try again', '● KAMERA': '● CAMERA',
+    'Belum ada ujian yang dibuka': 'No exams are open', 'Pilih ujian…': 'Choose an exam…', 'Gagal memuat daftar ujian': 'Could not load the exam list',
+    'Kamera terputus.': 'Camera disconnected.', 'Kejadian ini dicatat.': 'This has been logged.', 'Coba lagi': 'Try again',
+    'Izin kamera ditolak atau diblokir.': 'Camera permission was denied or blocked.', 'Kamera tidak ditemukan di perangkat ini.': 'No camera was found on this device.',
+    'Kamera sedang dipakai aplikasi lain.': 'The camera is being used by another app.', 'Anda tetap dapat memulai ujian; kejadian ini dicatat.': 'You can still start the exam; this is logged.',
+    'Pilih ujian terlebih dahulu.': 'Choose an exam first.', 'Isi NIM dan kode akses.': 'Enter your NIM and access code.',
+    'Centang pernyataan tata tertib terlebih dahulu.': 'Tick the exam rules statement first.', 'Memeriksa…': 'Checking…',
+    'Kode akses salah.': 'Wrong access code.', 'NIM tidak terdaftar.': 'This NIM is not registered.', 'Periksa kembali atau hubungi pengawas.': 'Check again or contact the proctor.',
+    'Anda sudah mengumpulkan ujian ini.': 'You have already submitted this exam.', 'Hubungi pengawas bila ada kendala.': 'Contact the proctor if there is a problem.',
+    'Di mode pratinjau, gunakan kode DEMO.': 'In preview mode, use the code DEMO.', 'Belum ada soal untuk ujian ini.': 'This exam has no questions yet.', 'Hubungi dosen.': 'Contact your lecturer.',
+    'Ujian belum dibuka.': 'The exam is not open yet.', 'Koneksi ke server gagal.': 'Could not connect to the server.', 'Periksa internet Anda lalu coba lagi.': 'Check your internet connection and try again.',
+    'Terdeteksi lebih dari satu monitor.': 'More than one monitor detected.', 'Lepaskan monitor tambahan; kejadian ini dicatat di log pengawas.': 'Disconnect the extra monitor; this is recorded in the proctoring log.',
+    '(wajib)': '(required)', '(dianjurkan)': '(recommended)',
+    'Foto disimpan di Google Drive dosen dan hanya dilihat dosen pengampu untuk keperluan pengawasan ujian ini.': 'Photos are stored in your lecturer\'s Google Drive and are only seen by the lecturer to proctor this exam.',
+    'Ujian hanya dapat dimulai setelah kamera aktif.': 'The exam can only start once the camera is on.',
+    'Ketik jawaban Anda di sini…': 'Type your answer here…', 'Gagal simpan, mencoba lagi': 'Save failed, retrying',
+    'Pindah tab atau aplikasi': 'Switching tab or app', 'Jendela ujian tidak aktif': 'Exam window inactive', 'Keluar dari layar penuh': 'Leaving full screen',
+    'Batas tercapai.': 'Limit reached.', 'Menempel teks tidak diizinkan.': 'Pasting text is not allowed.', 'Ketik jawaban Anda sendiri.': 'Type your own answer.',
+    'Tangkapan layar tercatat di log pengawas.': 'Screenshot recorded in the proctoring log.',
+    'Soal disembunyikan sampai Anda kembali ke layar penuh.': 'Questions are hidden until you return to full screen.',
+    'Peramban menolak layar penuh.': 'The browser refused full screen.', 'Tekan tombol sekali lagi, atau hubungi pengawas.': 'Press the button again or contact the proctor.',
+    'Semua soal sudah dijawab.': 'All questions are answered.', 'Setelah dikumpulkan, jawaban tidak dapat diubah.': 'After submitting, answers cannot be changed.',
+    'Waktu habis.': 'Time is up.', 'Batas pelanggaran tercapai.': 'Violation limit reached.', 'Terima kasih.': 'Thank you.',
+    'Jawaban Anda masih tersimpan di perangkat ini.': 'Your answers are still saved on this device.', 'Nilai esai menyusul dari dosen.': 'Essay scores will follow from your lecturer.',
+    'Ujian ini sudah dikumpulkan.': 'This exam has already been submitted.',
+    'Sesi ini ditutup karena ujian dibuka di perangkat atau tab lain, atau sudah dikumpulkan.': 'This session was closed because the exam was opened on another device or tab, or was already submitted.',
+    'Lanjutkan di perangkat yang terakhir dibuka, atau hubungi pengawas.': 'Continue on the device you opened last, or contact the proctor.',
+    'Menerjemahkan soal…': 'Translating questions…', 'Bahasa soal': 'Question language',
+    'Terjemahan soal gagal; soal ditampilkan dalam bahasa aslinya.': 'Translation failed; questions are shown in their original language.',
+    'Gambar soal': 'Question image'
+  };
+  var SEBAB = { 'waktu habis': 'time is up', 'batas pelanggaran tercapai': 'violation limit reached', 'batas pelanggaran': 'violation limit' };
+  var EN_RX = [
+    [/^(.*) \((\d+) menit(?:, dibuka (.*))?\)$/, function (m) { return m[1] + ' (' + m[2] + ' min' + (m[3] ? ', opens ' + m[3] : '') + ')'; }],
+    [/^(\d+) kali(?: \(sudah tercatat (\d+)\))?$/, function (m) { return m[1] + ' times' + (m[2] ? ' (' + m[2] + ' already recorded)' : ''); }],
+    [/^Pilihan ganda · Soal (\d+) dari (\d+)$/, function (m) { return 'Multiple choice · Question ' + m[1] + ' of ' + m[2]; }],
+    [/^Esai · Soal (\d+) dari (\d+)(?: · bobot (.+))?$/, function (m) { return 'Essay · Question ' + m[1] + ' of ' + m[2] + (m[3] ? ' · weight ' + m[3] : ''); }],
+    [/^(\d+) kata$/, function (m) { return m[1] + (m[1] === '1' ? ' word' : ' words'); }],
+    [/^Tersimpan (.+)$/, function (m) { return 'Saved ' + m[1]; }],
+    [/^(\d+) dari (\d+) soal terjawab$/, function (m) { return m[1] + ' of ' + m[2] + ' questions answered'; }],
+    [/^(.+) tercatat\.$/, function (m) { return (EN[m[1]] || m[1]) + ' logged.'; }],
+    [/^Sisa (\d+) kali sebelum ujian otomatis dikumpulkan\.$/, function (m) { return m[1] + ' more before the exam is submitted automatically.'; }],
+    [/^Kejadian ini tercatat sebagai pelanggaran \((\d+) dari (\d+)\)\.$/, function (m) { return 'This was recorded as a violation (' + m[1] + ' of ' + m[2] + ').'; }],
+    [/^(\d+) soal belum dijawab(?: dan (\d+) soal ditandai ragu-ragu)?\.$/, function (m) { return m[1] + ' unanswered' + (m[2] ? ' and ' + m[2] + ' marked as unsure' : '') + '.'; }],
+    [/^(\d+) soal ditandai ragu-ragu\.$/, function (m) { return m[1] + ' marked as unsure.'; }],
+    [/^Jawaban dicatat pada (.+)\.$/, function (m) { return 'Answers recorded at ' + m[1] + '.'; }],
+    [/^Ujian dikumpulkan otomatis: (.+)\.$/, function (m) { return 'Exam submitted automatically: ' + (SEBAB[m[1]] || m[1]) + '.'; }],
+    [/^Pengiriman gagal: (.*)$/, function (m) { return 'Sending failed: ' + (tr(m[1]) || m[1]); }],
+    [/^Nilai pilihan ganda \((\d+) dari (\d+) benar\)\.$/, function (m) { return 'Multiple-choice score (' + m[1] + ' of ' + m[2] + ' correct).'; }],
+    [/^Selama ujian, kamera mengambil foto wajah Anda kira-kira setiap (\d+) detik dan setiap kali terjadi pelanggaran\.$/, function (m) { return 'During the exam, the camera takes a photo of your face about every ' + m[1] + ' seconds and at every violation.'; }],
+    [/^Kamera tidak dapat dibuka: (.*)$/, function (m) { return 'The camera could not be opened: ' + m[1]; }],
+    [/^Ujian dibuka pada (.+)\.$/, function (m) { return 'The exam opens at ' + m[1] + '.'; }],
+    [/^Ujian sudah ditutup pada (.+)\.$/, function (m) { return 'The exam closed at ' + m[1] + '.'; }]
+  ];
+  function tr1(s) {
+    if (!s) return null;
+    if (Object.prototype.hasOwnProperty.call(EN, s)) return EN[s];
+    for (var i = 0; i < EN_RX.length; i++) { var m = s.match(EN_RX[i][0]); if (m) return EN_RX[i][1](m); }
+    return null;
+  }
+  function tr(s) {
+    var t = tr1(s);
+    if (t !== null) return t;
+    var parts = s.split(/(?<=[.!?…])\s+/);
+    if (parts.length < 2) return null;
+    var ada = false;
+    parts = parts.map(function (p) { var x = tr1(p); if (x !== null) { ada = true; return x; } return p; });
+    return ada ? parts.join(' ') : null;
+  }
+  function T(s) { return LANG === 'en' ? (tr(s) || s) : s; }
+  var LEWATI = '#qText, .tx, textarea, #exTitle, #rdTitle, #rdWho, #exWho, #watermark, #timer, #scoreVal, .l, #chSteps, #chExtra, #chDiag, #chTabs, [data-en], script, style, #bahasa, #exBahasa';
+  function terjemahNode(n) {
+    if (n.nodeType === 3) {
+      var p = n.parentElement;
+      if (!p || p.closest(LEWATI)) return;
+      var cur = n.nodeValue;
+      if (n._en !== undefined && cur === n._en) { if (LANG === 'id') n.nodeValue = n._id; return; }
+      if (LANG !== 'en') return;
+      var s = cur.trim(), t = tr(s);
+      if (t === null) return;
+      n._id = cur; n._en = cur.replace(s, t); n.nodeValue = n._en;
+      return;
+    }
+    if (n.nodeType === 1 && n.tagName === 'TEXTAREA') { gantiPh(n); return; }
+    if (n.nodeType !== 1 || n.closest(LEWATI)) {
+      if (n.nodeType === 1 && n.hasAttribute('data-en')) gantiHTML(n);
+      if (n.nodeType === 1) Array.prototype.forEach.call(n.querySelectorAll('[data-en]'), gantiHTML);
+      return;
+    }
+    gantiPh(n);
+    Array.prototype.forEach.call(n.childNodes, terjemahNode);
+  }
+  function gantiPh(n) {
+    if (!n.placeholder) return;
+    if (n._ph === undefined || (n.placeholder !== n._ph && n.placeholder !== n._phEn)) n._ph = n.placeholder;
+    n._phEn = tr(n._ph) || n._ph;
+    n.placeholder = LANG === 'en' ? n._phEn : n._ph;
+  }
+  function gantiHTML(el) {
+    if (el._idHTML === undefined) el._idHTML = el.innerHTML;
+    el.innerHTML = LANG === 'en' ? el.getAttribute('data-en') : el._idHTML;
+  }
+  new MutationObserver(function (ms) {
+    if (LANG !== 'en') return;
+    ms.forEach(function (m) {
+      if (m.type === 'characterData') terjemahNode(m.target);
+      else Array.prototype.forEach.call(m.addedNodes, terjemahNode);
+    });
+  }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  function aturBahasaUI(kode) {
+    BHS = kode || 'id';
+    LANG = BHS === 'id' ? 'id' : 'en';
+    document.documentElement.lang = LANG;
+    terjemahNode(document.body);
+    ['bahasa', 'exBahasa'].forEach(function (id) { if ($(id) && $(id).value !== BHS) $(id).value = BHS; });
+    store('ujian-bahasa', BHS);
+  }
+  function isiPilihanBahasa(list) {
+    DAFTAR_BAHASA = list && list.length ? list : DAFTAR_BAHASA;
+    var simpan = store('ujian-bahasa');
+    ['bahasa', 'exBahasa'].forEach(function (id) {
+      var sel = $(id); sel.textContent = '';
+      DAFTAR_BAHASA.forEach(function (b) { var o = document.createElement('option'); o.value = b.kode; o.textContent = b.nama; sel.appendChild(o); });
+    });
+    $('fBahasa').hidden = DAFTAR_BAHASA.length < 2;
+    $('exBahasaBox').hidden = DAFTAR_BAHASA.length < 2;
+    var ada = DAFTAR_BAHASA.some(function (b) { return b.kode === simpan; });
+    aturBahasaUI(ada ? simpan : 'id');
+  }
+  /* Soal: teks asli disimpan di qAsli / tAsli; terjemahan dari server disimpan per bahasa. */
+  var TERJEMAHAN = {};
+  function pakaiTerjemahan(peta) {
+    S.items.forEach(function (it) {
+      var q = it.q;
+      if (q.qAsli === undefined) { q.qAsli = q.q; (q.opsi || []).forEach(function (o) { o.tAsli = o.t; }); }
+      var m = peta && peta[q.id];
+      q.q = (m && m.q) || q.qAsli;
+      (q.opsi || []).forEach(function (o) { o.t = (m && m.opsi && m.opsi[o.k]) || o.tAsli; });
+    });
+  }
+  function siapkanSoalBahasa(kode) {
+    if (kode === 'id' || !S.sesi) { pakaiTerjemahan(null); return Promise.resolve(); }
+    if (TERJEMAHAN[kode]) { pakaiTerjemahan(TERJEMAHAN[kode]); return Promise.resolve(); }
+    return api('terjemahanSesi', S.sesi.token, kode).then(function (r) {
+      TERJEMAHAN[kode] = (r && r.soal) || {};
+      pakaiTerjemahan(TERJEMAHAN[kode]);
+    }).catch(function () {
+      pakaiTerjemahan(null);
+      toast(T('Terjemahan soal gagal; soal ditampilkan dalam bahasa aslinya.'));
+    });
+  }
+
+  if (DEMO) $('demoBar').hidden = false;
+
+  function isiDaftarUjian(pilih) {
+    api('daftarUjian').then(function (list) {
+      var sel = $('ujian');
+      sel.textContent = '';
+      if (!list.length) { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Belum ada ujian yang dibuka'; sel.appendChild(o0); return; }
+      if (list.length > 1) { var o1 = document.createElement('option'); o1.value = ''; o1.textContent = 'Pilih ujian…'; sel.appendChild(o1); }
+      list.forEach(function (u) {
+        var o = document.createElement('option');
+        o.value = u.kode;
+        o.textContent = u.judul + ' (' + u.durasi + ' menit' + (u.buka ? ', dibuka ' + u.buka : '') + ')';
+        sel.appendChild(o);
+      });
+      if (pilih) { for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value.toUpperCase() === pilih.toUpperCase()) sel.selectedIndex = i; }
+      judulHeader();
+    }).catch(function (e) {
+      var sel = $('ujian'); sel.textContent = '';
+      var o = document.createElement('option'); o.value = ''; o.textContent = 'Gagal memuat daftar ujian'; sel.appendChild(o);
+      $('loginErr').textContent = cleanMsg(e); $('loginErr').hidden = false;
+    });
+  }
+  function judulHeader() {
+    var sel = $('ujian'), o = sel.options[sel.selectedIndex];
+    $('hSub').textContent = o && o.value ? o.textContent.replace(/\s*\([^)]*\)\s*$/, '') : 'Ruang ujian daring mahasiswa';
+  }
+  $('ujian').addEventListener('change', judulHeader);
+  var PARAM_UJIAN = '';
+  if (LIVE && google.script.url) google.script.url.getLocation(function (loc) { PARAM_UJIAN = (loc && loc.parameter && loc.parameter.ujian) || ''; isiDaftarUjian(PARAM_UJIAN); });
+  else { try { PARAM_UJIAN = new URLSearchParams(location.search).get('ujian') || ''; } catch (e) {} isiDaftarUjian(PARAM_UJIAN); }
+
+  /* Di dalam bingkai Apps Script kamera diblokir: arahkan ke halaman versi kamera bila dosen sudah menyiapkannya. */
+  var URL_LUAR = '';
+  function kameraDiblokirBingkai() {
+    var pol = document.permissionsPolicy || document.featurePolicy;
+    try { return !!(pol && pol.allowsFeature && !pol.allowsFeature('camera')); } catch (e) { return false; }
+  }
+  function tautanLuar() {
+    var k = ($('ujian') && $('ujian').value) || PARAM_UJIAN;
+    return URL_LUAR + (k ? '?ujian=' + encodeURIComponent(k) : '');
+  }
+  if (DEMO) isiPilihanBahasa([{ kode: 'id', nama: 'Bahasa Indonesia' }, { kode: 'en', nama: 'English' }]);
+  $('bahasa').addEventListener('change', function () { aturBahasaUI(this.value); });
+  $('exBahasa').addEventListener('change', function () {
+    var v = this.value, sel = this;
+    sel.disabled = true;
+    aturBahasaUI(v);
+    siapkanSoalBahasa(v).then(function () { sel.disabled = false; render(); });
+  });
+  if (!DEMO) api('infoApp').then(function (r) {
+    if (r && r.bahasa) isiPilihanBahasa(r.bahasa);
+    if (r && r.logo) Array.prototype.forEach.call(document.querySelectorAll('.logo'), function (el) {
+      el.textContent = ''; var im = document.createElement('img'); im.src = r.logo; im.alt = 'Logo'; el.appendChild(im);
+    });
+    if (!LIVE) return;
+    URL_LUAR = (r && r.urlLuar) || '';
+    if (URL_LUAR && kameraDiblokirBingkai()) { $('pindahBox').hidden = false; $('pindahLink').href = tautanLuar(); }
+  }).catch(function () {});
+  $('ujian').addEventListener('change', function () { if (URL_LUAR) $('pindahLink').href = tautanLuar(); });
+
+  /* ================= Kamera ================= */
+  var CAM = { stream: null, ok: false, timer: null };
+  function startCam() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('Peramban ini tidak mendukung kamera.'));
+    return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false }).then(function (st) {
+      CAM.stream = st; CAM.ok = true;
+      [$('camPrev'), $('camMiniV')].forEach(function (v) { v.srcObject = st; var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); });
+      var tr = st.getVideoTracks()[0];
+      if (tr) tr.addEventListener('ended', function () {
+        CAM.ok = false; $('camMini').hidden = true;
+        if (S.started && !S.done) { toast('Kamera terputus. Kejadian ini dicatat.'); info('Kamera terputus', ''); }
+      });
+    });
+  }
+  function stopCam() {
+    clearTimeout(CAM.timer);
+    if (CAM.stream) CAM.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+    CAM.ok = false; $('camMini').hidden = true;
+  }
+  function snap(ket) {
+    if (!CAM.ok || !S.sesi || S.done) return;
+    var v = $('camMiniV');
+    if (!v.videoWidth) v = $('camPrev');
+    if (!v.videoWidth) return;
+    var w = 320, h = Math.round(320 * v.videoHeight / v.videoWidth);
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d');
+    x.drawImage(v, 0, 0, w, h);
+    try {
+      var d = x.getImageData(0, 0, w, h).data, sum = 0, n = 0;
+      for (var i = 0; i < d.length; i += 64) { sum += d[i] + d[i + 1] + d[i + 2]; n++; }
+      if (sum / n / 3 < 18) ket += ' (gelap/tertutup)';
+    } catch (e) {}
+    x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, h - 16, w, 16);
+    x.fillStyle = '#fff'; x.font = '10px monospace';
+    x.fillText(S.sesi.nim + ' ' + new Date().toLocaleString('id-ID'), 4, h - 5);
+    api('unggahFoto', S.sesi.token, c.toDataURL('image/jpeg', 0.6), ket).then(function (r) { if (r && r.sesiLain) sesiLain(); }).catch(function () {});
+  }
+  function jadwalFoto() {
+    clearTimeout(CAM.timer);
+    var base = (S.sesi.interval || 60) * 1000;
+    CAM.timer = setTimeout(function () { if (S.started && !S.done) { snap('Berkala'); jadwalFoto(); } }, base * (0.7 + Math.random() * 0.6));
+  }
+  /* ---------- Panduan izin kamera ---------- */
+  var UA = navigator.userAgent || '';
+  function situsKamera() {
+    try { var ao = location.ancestorOrigins; if (ao && ao.length) return ao[ao.length - 1].replace(/^https?:\/\//, ''); } catch (e) {}
+    try { if (document.referrer) return new URL(document.referrer).host; } catch (e) {}
+    return location.host || 'script.google.com';
+  }
+  function deteksi() {
+    if (/FBAN|FBAV|Instagram|Line\/|Telegram|; wv\)|WhatsApp|TikTok/i.test(UA)) return 'inapp';
+    var ios = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+    if (ios) return 'ios';
+    if (/SamsungBrowser/.test(UA)) return 'samsung';
+    if (/Android/.test(UA)) return /Firefox/.test(UA) ? 'firefox' : 'android';
+    if (/Firefox/.test(UA)) return 'firefox';
+    if (/Safari/.test(UA) && !/Chrome|Chromium|Edg\//.test(UA)) return 'mac';
+    return 'pc';
+  }
+  var PANDUAN = {
+    pc: { label: 'Chrome / Edge (laptop)', langkah: [
+      'Klik ikon <b>gembok</b> atau ikon <b>pengaturan situs</b> (⚙︎/🔒) di sebelah kiri alamat web di bagian atas peramban.',
+      'Pada <b>Kamera</b>, ubah menjadi <b>Izinkan</b>. Bila tidak ada, klik <b>Setelan situs</b> lalu atur Kamera = Izinkan untuk {SITUS}.',
+      'Tekan tombol <b>Muat ulang</b> peramban (F5), lalu masuk lagi dengan NIM dan kode akses yang sama.',
+      'Tekan <b>Izinkan kamera</b>. Bila muncul pertanyaan izin, pilih <b>Izinkan</b> / <b>Allow</b>.'],
+      extra: 'Masih gagal? Di Windows buka <b>Pengaturan → Privasi & keamanan → Kamera</b> dan aktifkan <b>Akses kamera</b> serta <b>Izinkan aplikasi desktop mengakses kamera</b>. Di Mac buka <b>Pengaturan Sistem → Privasi & Keamanan → Kamera</b> lalu aktifkan Chrome/Edge. Tutup juga Zoom, Meet, atau aplikasi lain yang sedang memakai kamera.' },
+    android: { label: 'Chrome (HP Android)', langkah: [
+      'Ketuk ikon di sebelah kiri alamat web (⚙︎ atau 🔒), lalu ketuk <b>Izin</b> / <b>Permissions</b>.',
+      'Aktifkan <b>Kamera</b>. Bila tidak muncul: ketuk menu <b>⋮ → Setelan → Setelan situs → Kamera</b>, cari {SITUS} di daftar <b>Diblokir</b>, lalu pilih <b>Izinkan</b>.',
+      'Pastikan Chrome boleh memakai kamera: <b>Pengaturan HP → Aplikasi → Chrome → Izin → Kamera → Izinkan hanya saat aplikasi digunakan</b>.',
+      'Kembali ke Chrome, tarik layar ke bawah atau ketuk ⋮ → ⟳ untuk memuat ulang, lalu masuk lagi dengan NIM dan kode yang sama.'],
+      extra: 'Tutup aplikasi lain yang sedang memakai kamera (panggilan video WhatsApp, Zoom, Meet), lalu coba lagi.' },
+    samsung: { label: 'Samsung Internet', langkah: [
+      'Ketuk menu <b>≡</b> di bawah, lalu <b>Pengaturan → Situs dan unduhan → Izin situs → Kamera</b>.',
+      'Cari {SITUS}, lalu ubah menjadi <b>Izinkan</b> (atau hapus dari daftar blokir).',
+      'Pastikan <b>Pengaturan HP → Aplikasi → Samsung Internet → Izin → Kamera</b> diizinkan.',
+      'Muat ulang halaman, masuk lagi, lalu pilih <b>Izinkan</b> saat ditanya.'],
+      extra: 'Jika tetap gagal, buka tautan ujian yang sama di Google Chrome.' },
+    ios: { label: 'iPhone / iPad', langkah: [
+      'Di Safari, ketuk ikon <b>aA</b> (atau ikon pengaturan) di bilah alamat, lalu <b>Pengaturan Situs Web → Kamera → Izinkan</b>.',
+      'Atau buka aplikasi <b>Pengaturan iPhone → Safari → Kamera</b> dan pilih <b>Tanya</b> atau <b>Izinkan</b>.',
+      'Jika memakai Chrome di iPhone: <b>Pengaturan iPhone → Chrome → Kamera</b> harus aktif.',
+      'Kembali ke peramban, muat ulang halaman, masuk lagi, lalu ketuk <b>Izinkan</b> saat ditanya.'],
+      extra: 'Pastikan Mode Senyap/Screen Time tidak membatasi kamera: <b>Pengaturan → Durasi Layar → Pembatasan Konten & Privasi → Kamera</b>.' },
+    mac: { label: 'Safari (Mac)', langkah: [
+      'Di menu atas pilih <b>Safari → Pengaturan… (Settings) → Situs Web → Kamera</b>.',
+      'Cari {SITUS} dan ubah menjadi <b>Izinkan</b>.',
+      'Buka <b>Pengaturan Sistem → Privasi & Keamanan → Kamera</b>, pastikan Safari diizinkan.',
+      'Muat ulang halaman, masuk lagi, lalu pilih <b>Izinkan</b>.'], extra: '' },
+    firefox: { label: 'Firefox', langkah: [
+      'Klik ikon <b>kamera dicoret</b> atau <b>gembok</b> di bilah alamat.',
+      'Pada <b>Gunakan kamera</b>, klik tanda <b>×</b> di samping “Diblokir sementara/Diblokir” untuk menghapusnya.',
+      'Muat ulang halaman (F5) dan masuk lagi.',
+      'Saat ditanya, pilih kamera Anda, centang <b>Ingat keputusan ini</b>, lalu klik <b>Izinkan</b>.'], extra: '' },
+    inapp: { label: 'Dibuka dari WhatsApp/IG/Line', langkah: [
+      'Anda membuka tautan ujian dari dalam aplikasi chat atau media sosial. Peramban bawaan aplikasi ini biasanya <b>tidak bisa memakai kamera</b>.',
+      'Ketuk menu <b>⋮</b> atau <b>…</b> di pojok kanan atas, lalu pilih <b>Buka di Chrome</b> / <b>Buka di peramban</b> / <b>Buka di Safari</b>.',
+      'Masuk lagi di peramban tersebut dengan NIM dan kode akses yang sama, lalu izinkan kamera.'], extra: '' }
+  };
+  var CH = { pilih: deteksi() };
+  function isiPanduan() {
+    var g = PANDUAN[CH.pilih], situs = '<span class="ch-site">' + situsKamera() + '</span>';
+    var tabs = $('chTabs'); tabs.textContent = '';
+    Object.keys(PANDUAN).forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = PANDUAN[k].label;
+      b.setAttribute('aria-pressed', k === CH.pilih ? 'true' : 'false');
+      b.addEventListener('click', function () { CH.pilih = k; isiPanduan(); });
+      tabs.appendChild(b);
+    });
+    $('chSteps').innerHTML = g.langkah.map(function (x) { return '<li><span>' + x.replace('{SITUS}', situs) + '</span></li>'; }).join('');
+    $('chExtra').innerHTML = g.extra || ''; $('chExtra').hidden = !g.extra;
+  }
+  function diagnosa(e) {
+    var n = e && e.name, pol = document.permissionsPolicy || document.featurePolicy, terblokirBingkai = false;
+    try { terblokirBingkai = !!(pol && pol.allowsFeature && !pol.allowsFeature('camera')); } catch (x) {}
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (CH.pilih !== 'inapp' && /; wv\)/.test(UA)) CH.pilih = 'inapp';
+      return Promise.resolve({ bad: true, t: 'Peramban ini tidak mendukung kamera.', d: 'Buka tautan ujian di Google Chrome, Microsoft Edge, atau Safari versi terbaru.' });
+    }
+    if (terblokirBingkai || n === 'SecurityError')
+      return Promise.resolve(URL_LUAR
+        ? { bad: true, luar: true, t: 'Halaman ini tidak bisa memakai kamera.', d: 'Ini bukan kesalahan Anda. Tekan “Buka halaman versi kamera”, lalu masuk lagi di sana dengan NIM dan kode akses yang sama.' }
+        : { bad: true, t: 'Kamera diblokir oleh halaman, bukan oleh Anda.', d: 'Halaman ujian dibuka di dalam bingkai yang tidak mengizinkan kamera. Segera beri tahu dosen atau pengawas.' });
+    if (n === 'NotFoundError' || n === 'OverconstrainedError')
+      return Promise.resolve({ bad: true, t: 'Kamera tidak ditemukan.', d: 'Perangkat ini tidak memiliki kamera atau kamera dimatikan. Gunakan HP atau laptop lain yang memiliki kamera.' });
+    if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError')
+      return Promise.resolve({ bad: false, t: 'Kamera sedang dipakai aplikasi lain.', d: 'Tutup Zoom, Google Meet, panggilan video WhatsApp, atau tab lain yang memakai kamera, lalu tekan Coba lagi.' });
+    if (deteksi() === 'inapp')
+      return Promise.resolve({ bad: true, t: 'Tautan dibuka di dalam aplikasi chat.', d: 'Peramban bawaan WhatsApp, Instagram, Line, dan sejenisnya biasanya tidak bisa memakai kamera. Buka tautan ujian di Chrome atau Safari.' });
+    var q = (navigator.permissions && navigator.permissions.query) ? navigator.permissions.query({ name: 'camera' }).then(function (r) { return r.state; }).catch(function () { return ''; }) : Promise.resolve('');
+    return q.then(function (state) {
+      if (state === 'prompt') return { bad: false, t: 'Izin kamera belum diberikan.', d: 'Tekan “Sudah, coba lagi”. Saat muncul pertanyaan di atas layar, pilih Izinkan / Allow, jangan Blokir.' };
+      return { bad: true, t: 'Izin kamera diblokir untuk situs ujian ini.', d: 'Ikuti langkah di bawah untuk membuka blokir, lalu muat ulang halaman.' };
+    });
+  }
+  function bukaPanduan(e) {
+    isiPanduan();
+    $('chDiag').className = 'diag'; $('chDiag').textContent = 'Memeriksa…';
+    $('camHelp').hidden = false;
+    diagnosa(e).then(function (r) {
+      $('chDiag').className = 'diag' + (r.bad ? ' bad' : '');
+      $('chDiag').innerHTML = '<b></b><span></span>';
+      $('chDiag').firstChild.textContent = r.t; $('chDiag').lastChild.textContent = r.d;
+      isiPanduan();
+      $('chPindah').hidden = !r.luar; if (r.luar) $('chPindah').href = tautanLuar();
+      $('chSteps').hidden = !!r.luar; $('chTabs').parentNode.hidden = !!r.luar; $('chExtra').hidden = !!r.luar || !$('chExtra').innerHTML; $('chRetry').hidden = !!r.luar;
+    });
+  }
+  $('chClose').addEventListener('click', function () { $('camHelp').hidden = true; });
+  $('chRetry').addEventListener('click', function () { $('camHelp').hidden = true; mintaKamera(); });
+  $('btnCamHelp').addEventListener('click', function () { bukaPanduan(CH.err); });
+  try {
+    if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'camera' }).then(function (st) {
+      st.onchange = function () { if (st.state === 'granted' && !CAM.ok && !$('scrReady').hidden && !$('camBox').hidden) { $('camHelp').hidden = true; mintaKamera(); } };
+    }).catch(function () {});
+  } catch (e) {}
+
+  function mintaKamera() {
+    var b = $('btnCam'); b.disabled = true; b.textContent = 'Meminta izin…';
+    $('camErr').hidden = true;
+    startCam().then(function () {
+      b.hidden = true; $('camOk').hidden = false; $('btnCamHelp').hidden = true;
+      $('btnStart').disabled = false;
+    }).catch(function (e) {
+      CH.err = e;
+      b.disabled = false; b.textContent = 'Coba lagi';
+      var m = (e && e.name === 'NotAllowedError') ? 'Izin kamera ditolak atau diblokir.'
+        : (e && e.name === 'NotFoundError') ? 'Kamera tidak ditemukan di perangkat ini.'
+        : (e && e.name === 'NotReadableError') ? 'Kamera sedang dipakai aplikasi lain.' : 'Kamera tidak dapat dibuka: ' + cleanMsg(e);
+      if (S.sesi && S.sesi.webcam !== 'wajib') m += ' Anda tetap dapat memulai ujian; kejadian ini dicatat.';
+      $('camErr').textContent = m; $('camErr').hidden = false; $('btnCamHelp').hidden = false;
+      bukaPanduan(e);
+    });
+  }
+  $('btnCam').addEventListener('click', mintaKamera);
+
+  /* ================= State ================= */
+  var S = {
+    sesi: null, items: [], idx: 0,
+    jw: { pg: {}, essay: {}, ragu: [] },
+    dirty: false, started: false, done: false, sending: false,
+    viol: 0, max: 3, lastViol: 0, lastInfo: 0, offset: 0, fsOk: false
+  };
+
+  /* ================= Login ================= */
+  $('loginForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var nim = $('nim').value.trim(), kode = $('kode').value.trim();
+    var err = $('loginErr');
+    err.hidden = true;
+    if (!nim || !kode) { err.textContent = 'Isi NIM dan kode akses.'; err.hidden = false; return; }
+    if (!$('setuju').checked) { err.textContent = 'Centang pernyataan tata tertib terlebih dahulu.'; err.hidden = false; return; }
+    var btn = $('btnLogin');
+    btn.disabled = true; btn.textContent = 'Memeriksa…';
+    var info = { ua: navigator.userAgent.slice(0, 160), layar: screen.width + 'x' + screen.height, monitorGanda: screen.isExtended === true };
+    var kodeUjian = $('ujian').value;
+    if (!kodeUjian) { err.textContent = 'Pilih ujian terlebih dahulu.'; err.hidden = false; btn.disabled = false; btn.textContent = 'Masuk'; return; }
+    api('mulaiUjian', kodeUjian, nim, kode, info).then(function (sesi) {
+      S.sesi = sesi;
+      S.max = sesi.maxPelanggaran;
+      S.viol = sesi.pelanggaran || 0;
+      S.offset = sesi.serverNow - Date.now();
+      S.items = sesi.pg.map(function (q) { return { t: 'pg', q: q }; }).concat(sesi.essay.map(function (q) { return { t: 'es', q: q }; }));
+      TERJEMAHAN = {};
+      if (BHS !== 'id') btn.textContent = T('Menerjemahkan soal…');
+      return siapkanSoalBahasa(BHS).then(function () {
+      var local = store('ujian-draft-' + sesi.kodeUjian + '-' + sesi.nim);
+      var d = sesi.draft || local;
+      if (d && (d.pg || d.essay)) S.jw = { pg: d.pg || {}, essay: d.essay || {}, ragu: d.ragu || [] };
+      $('rdWho').textContent = sesi.nama + ' · ' + sesi.nim + (sesi.kelas ? ' · ' + sesi.kelas : '');
+      $('rdTitle').textContent = sesi.judul;
+      $('rdPG').textContent = sesi.pg.length;
+      $('rdES').textContent = sesi.essay.length;
+      $('rdTime').textContent = Math.max(0, Math.floor((sesi.batas - sesi.serverNow) / 60000));
+      $('rdMax').textContent = sesi.maxPelanggaran + ' kali' + (S.viol ? ' (sudah tercatat ' + S.viol + ')' : '');
+      if (screen.isExtended === true) { $('rdNote').textContent = 'Terdeteksi lebih dari satu monitor. Lepaskan monitor tambahan; kejadian ini dicatat di log pengawas.'; $('rdNote').hidden = false; }
+      var cam = sesi.webcam || 'mati';
+      $('camBox').hidden = cam === 'mati';
+      $('btnStart').disabled = cam === 'wajib';
+      $('camWajib').textContent = cam === 'wajib' ? '(wajib)' : '(dianjurkan)';
+      $('camInfo').textContent = 'Selama ujian, kamera mengambil foto wajah Anda kira-kira setiap ' + (sesi.interval || 60) + ' detik dan setiap kali terjadi pelanggaran. Foto disimpan di Google Drive dosen dan hanya dilihat dosen pengampu untuk keperluan pengawasan ujian ini.' + (cam === 'wajib' ? ' Ujian hanya dapat dimulai setelah kamera aktif.' : '');
+      show('scrReady');
+      });
+    }).catch(function (e) {
+      err.textContent = cleanMsg(e); err.hidden = false;
+    }).then(function () { btn.disabled = false; btn.textContent = 'Masuk'; });
+  });
+
+  /* ================= Start ================= */
+  $('btnStart').addEventListener('click', function () {
+    var go = function (fsOk) {
+      S.fsOk = fsOk;
+      S.started = true;
+      buildExam();
+      show('scrExam');
+      if (!fsOk && S.sesi.wajibFullscreen) info('Layar penuh tidak tersedia', fsEnabled ? 'ditolak peramban' : 'tidak didukung perangkat');
+      if (screen.isExtended === true) info('Monitor ganda terdeteksi', '');
+      if (CAM.ok) { $('camMini').hidden = false; setTimeout(function () { snap('Mulai ujian'); }, 1500); jadwalFoto(); }
+      else if (S.sesi.webcam !== 'mati') info('Kamera tidak aktif', S.sesi.webcam === 'wajib' ? 'wajib' : 'opsional');
+    };
+    if (S.sesi.wajibFullscreen && fsEnabled) enterFs().then(function () { go(true); }, function () { go(false); });
+    else go(false);
+  });
+
+  /* ================= Exam UI ================= */
+  function buildExam() {
+    var s = S.sesi;
+    $('exTitle').textContent = s.judul;
+    $('exWho').textContent = s.nama + ' · ' + s.nim;
+    var navPG = $('navPG'), navES = $('navES');
+    navPG.textContent = ''; navES.textContent = '';
+    S.items.forEach(function (it, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'nb';
+      b.textContent = it.t === 'pg' ? String(i + 1) : 'E' + (i - s.pg.length + 1);
+      b.setAttribute('aria-label', (it.t === 'pg' ? 'Soal ' : 'Esai ') + b.textContent);
+      b.addEventListener('click', function () { go(i); });
+      (it.t === 'pg' ? navPG : navES).appendChild(b);
+      it.btn = b;
+    });
+    $('navES').previousElementSibling.hidden = !s.essay.length;
+    $('navPG').previousElementSibling.hidden = !s.pg.length;
+    renderDots();
+    setWatermark(s.nim + ' · ' + s.nama);
+    render();
+    tick();
+    S.timer = setInterval(tick, 1000);
+    S.saver = setInterval(function () { if (S.dirty) simpan(); }, 15000);
+  }
+
+  $('qImgBox').addEventListener('click', function () { this.classList.toggle('besar'); });
+  function go(i) { S.idx = Math.max(0, Math.min(S.items.length - 1, i)); render(); $('qcard').scrollIntoView({ block: 'start', behavior: 'auto' }); }
+
+  function render() {
+    var it = S.items[S.idx], q = it.q, s = S.sesi;
+    var isPG = it.t === 'pg';
+    var nomor = isPG ? (S.idx + 1) + ' dari ' + s.pg.length : (S.idx - s.pg.length + 1) + ' dari ' + s.essay.length;
+    $('qType').textContent = isPG ? 'Pilihan ganda · Soal ' + nomor : 'Esai · Soal ' + nomor + (q.bobot ? ' · bobot ' + q.bobot : '');
+    $('qText').textContent = q.q;
+    $('qImgBox').className = 'qimg';
+    if (q.img) { $('qImg').src = q.img; $('qImgBox').hidden = false; } else { $('qImgBox').hidden = true; $('qImg').removeAttribute('src'); }
+    var body = $('qBody');
+    body.textContent = '';
+    if (isPG) {
+      var wrap = document.createElement('div');
+      wrap.className = 'opts'; wrap.setAttribute('role', 'radiogroup');
+      q.opsi.forEach(function (o, j) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'opt'; b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', S.jw.pg[q.id] === o.k ? 'true' : 'false');
+        var l = document.createElement('span'); l.className = 'l'; l.textContent = 'ABCDE'.charAt(j);
+        var t = document.createElement('span'); t.className = 'tx';
+        if (o.img) { var im = document.createElement('img'); im.src = o.img; im.alt = 'Gambar pilihan ' + 'ABCDE'.charAt(j); im.draggable = false; t.appendChild(im); }
+        if (o.t) { var tt = document.createElement('span'); tt.textContent = o.t; t.appendChild(tt); }
+        b.appendChild(l); b.appendChild(t);
+        b.addEventListener('click', function () {
+          S.jw.pg[q.id] = o.k; mark();
+          Array.prototype.forEach.call(wrap.children, function (c) { c.setAttribute('aria-checked', c === b ? 'true' : 'false'); });
+          updateNav();
+        });
+        wrap.appendChild(b);
+      });
+      body.appendChild(wrap);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.className = 'essay'; ta.id = 'essay-' + q.id; ta.spellcheck = false;
+      ta.setAttribute('autocomplete', 'off'); ta.setAttribute('autocorrect', 'off'); ta.setAttribute('autocapitalize', 'sentences');
+      ta.setAttribute('aria-label', 'Jawaban esai');
+      ta.placeholder = 'Ketik jawaban Anda di sini…';
+      ta.maxLength = 20000;
+      ta.value = S.jw.essay[q.id] || '';
+      var c = document.createElement('div'); c.className = 'count';
+      var upd = function () { var w = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0; c.textContent = w + ' kata'; };
+      ta.addEventListener('input', function () { S.jw.essay[q.id] = ta.value; mark(); upd(); updateNav(); });
+      upd();
+      body.appendChild(ta); body.appendChild(c);
+    }
+    var ragu = S.jw.ragu.indexOf(it.t + q.id) >= 0;
+    $('btnFlag').setAttribute('aria-pressed', ragu ? 'true' : 'false');
+    $('btnFlag').textContent = ragu ? 'Ditandai ragu-ragu' : 'Tandai ragu-ragu';
+    $('btnPrev').disabled = S.idx === 0;
+    $('btnNext').textContent = S.idx === S.items.length - 1 ? 'Selesai, periksa →' : 'Berikutnya →';
+    updateNav();
+  }
+
+  function answered(it) { return it.t === 'pg' ? !!S.jw.pg[it.q.id] : !!(S.jw.essay[it.q.id] || '').trim(); }
+  function updateNav() {
+    var n = 0;
+    S.items.forEach(function (it, i) {
+      var a = answered(it); if (a) n++;
+      var r = S.jw.ragu.indexOf(it.t + it.q.id) >= 0;
+      it.btn.className = 'nb' + (r ? ' ragu' : a ? ' done' : '') + (i === S.idx ? ' cur' : '');
+    });
+    $('progress').textContent = n + ' dari ' + S.items.length + ' soal terjawab';
+  }
+
+  $('btnPrev').addEventListener('click', function () { go(S.idx - 1); });
+  $('btnNext').addEventListener('click', function () { if (S.idx === S.items.length - 1) openConfirm(); else go(S.idx + 1); });
+  $('btnFlag').addEventListener('click', function () {
+    var it = S.items[S.idx], key = it.t + it.q.id, i = S.jw.ragu.indexOf(key);
+    if (i >= 0) S.jw.ragu.splice(i, 1); else S.jw.ragu.push(key);
+    mark(); render();
+  });
+
+  /* ================= Timer & autosave ================= */
+  function tick() {
+    if (!S.sesi || S.done) return;
+    var rem = S.sesi.batas - (Date.now() + S.offset);
+    if (rem <= 0) { $('timer').textContent = '00:00:00'; kirim('Waktu habis'); return; }
+    var t = Math.floor(rem / 1000);
+    $('timer').textContent = pad(Math.floor(t / 3600)) + ':' + pad(Math.floor(t % 3600 / 60)) + ':' + pad(t % 60);
+    $('meter').classList.toggle('low', rem < 5 * 60000);
+  }
+
+  function mark() {
+    S.dirty = true;
+    store('ujian-draft-' + S.sesi.kodeUjian + '-' + S.sesi.nim, S.jw);
+    var st = $('saveState'); st.classList.remove('bad'); st.textContent = 'Ada perubahan…';
+  }
+
+  function simpan() {
+    if (S.done || S.sending) return Promise.resolve();
+    S.dirty = false;
+    return api('simpanDraft', S.sesi.token, S.jw).then(function (r) {
+      var st = $('saveState');
+      if (r && r.sesiLain) return sesiLain();
+      if (r && r.selesai) return finish({ msg: 'Ujian ini sudah dikumpulkan.' });
+      if (r && r.serverNow) S.offset = r.serverNow - Date.now();
+      if (r && r.batas) S.sesi.batas = r.batas;
+      var d = new Date(); st.textContent = 'Tersimpan ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      if (r && r.paksa) kirim('Batas pelanggaran tercapai');
+    }).catch(function () {
+      S.dirty = true;
+      var st = $('saveState'); st.classList.add('bad'); st.textContent = 'Gagal simpan, mencoba lagi';
+    });
+  }
+
+  /* ================= Anti-contek ================= */
+  function renderDots() {
+    var d = $('dots'); d.textContent = '';
+    for (var i = 0; i < S.max; i++) { var x = document.createElement('i'); if (i < S.viol) x.className = 'on'; d.appendChild(x); }
+    d.parentNode.title = S.viol + ' dari ' + S.max + ' pelanggaran';
+  }
+
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(S.toastT); S.toastT = setTimeout(function () { t.hidden = true; }, 4000);
+  }
+
+  function info(jenis, detail) {
+    if (!S.started || S.done) return;
+    var now = Date.now(); if (now - S.lastInfo < 4000) return; S.lastInfo = now;
+    api('catatKejadian', S.sesi.token, jenis, detail || '', false).catch(function () {});
+  }
+
+  function langgar(jenis, detail) {
+    if (!S.started || S.done || S.sending) return;
+    var now = Date.now();
+    if (now - S.lastViol < 2500) return;
+    S.lastViol = now;
+    S.viol++;
+    renderDots();
+    snap('Pelanggaran - ' + jenis);
+    var sisa = S.max - S.viol;
+    toast(jenis + ' tercatat. ' + (sisa > 0 ? 'Sisa ' + sisa + ' kali sebelum ujian otomatis dikumpulkan.' : 'Batas tercapai.'));
+    api('catatKejadian', S.sesi.token, jenis, detail || '', true).then(function (r) {
+      if (r && r.sesiLain) return sesiLain();
+      if (r && r.ok) { if (r.pelanggaran > S.viol) { S.viol = r.pelanggaran; renderDots(); } if (r.paksa) kirim('Batas pelanggaran tercapai'); }
+    }).catch(function () {});
+    if (S.viol >= S.max) kirim('Batas pelanggaran tercapai');
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) langgar('Pindah tab atau aplikasi', 'halaman tersembunyi');
+  });
+  window.addEventListener('blur', function () {
+    setTimeout(function () { if (!document.hidden && !document.hasFocus()) langgar('Jendela ujian tidak aktif', 'fokus pindah ke jendela lain'); }, 400);
+  });
+  function onFsChange() {
+    if (!S.started || S.done || S.sending || !S.fsOk) return;
+    if (!inFs()) {
+      langgar('Keluar dari layar penuh', '');
+      showLock();
+    } else {
+      $('lock').hidden = true;
+    }
+  }
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
+
+  function showLock() {
+    if (S.done || S.sending) return;
+    $('lockMsg').textContent = 'Kejadian ini tercatat sebagai pelanggaran (' + S.viol + ' dari ' + S.max + '). Soal disembunyikan sampai Anda kembali ke layar penuh.';
+    $('lock').hidden = false;
+  }
+  $('btnRefs').addEventListener('click', function () {
+    enterFs().then(function () { $('lock').hidden = true; }, function () {
+      $('lockMsg').textContent = 'Peramban menolak layar penuh. Tekan tombol sekali lagi, atau hubungi pengawas.';
+    });
+  });
+
+  function block(e) { if (S.started && !S.done) { e.preventDefault(); return false; } }
+  ['contextmenu', 'copy', 'cut', 'dragstart', 'drop'].forEach(function (t) { document.addEventListener(t, block); });
+  document.addEventListener('paste', function (e) {
+    if (!S.started || S.done) return;
+    e.preventDefault();
+    toast('Menempel teks tidak diizinkan. Ketik jawaban Anda sendiri.');
+    info('Percobaan tempel teks', '');
+  });
+  document.addEventListener('selectstart', function (e) { if (S.started && !S.done && !(e.target && e.target.tagName === 'TEXTAREA')) e.preventDefault(); });
+  document.addEventListener('keydown', function (e) {
+    if (!S.started || S.done) return;
+    var k = (e.key || '').toLowerCase();
+    var mod = e.ctrlKey || e.metaKey;
+    var blocked = (mod && ['c', 'x', 'v', 'p', 's', 'u', 'f', 'g', 'o', 'a'].indexOf(k) >= 0 && !(k === 'a' && e.target.tagName === 'TEXTAREA'))
+      || k === 'f12' || (mod && e.shiftKey && ['i', 'j', 'c', 'k'].indexOf(k) >= 0) || k === 'contextmenu';
+    if (blocked) { e.preventDefault(); e.stopPropagation(); info('Pintasan keyboard dicegah', (mod ? 'Ctrl+' : '') + (e.shiftKey ? 'Shift+' : '') + k); }
+  }, true);
+  document.addEventListener('keyup', function (e) {
+    if (S.started && !S.done && (e.key === 'PrintScreen' || e.keyCode === 44)) {
+      info('Tombol Print Screen ditekan', '');
+      toast('Tangkapan layar tercatat di log pengawas.');
+    }
+  });
+  window.addEventListener('beforeunload', function (e) { if (S.started && !S.done) { e.preventDefault(); e.returnValue = ''; } });
+
+  function setWatermark(text) {
+    var t = esc(text);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220"><text x="20" y="130" transform="rotate(-24 180 110)" font-family="monospace" font-size="15" fill="rgba(128,140,150,0.13)">' + t + '</text></svg>';
+    var w = $('watermark');
+    w.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+    w.hidden = false;
+  }
+
+  /* ================= Submit ================= */
+  function openConfirm() {
+    var kosong = S.items.filter(function (it) { return !answered(it); }).length;
+    var ragu = S.jw.ragu.length;
+    var parts = [];
+    if (kosong) parts.push(kosong + ' soal belum dijawab');
+    if (ragu) parts.push(ragu + ' soal ditandai ragu-ragu');
+    $('cfMsg').textContent = (parts.length ? parts.join(' dan ') + '. ' : 'Semua soal sudah dijawab. ') + 'Setelah dikumpulkan, jawaban tidak dapat diubah.';
+    $('confirm').hidden = false;
+    $('cfNo').focus();
+  }
+  $('btnSubmit').addEventListener('click', openConfirm);
+  $('cfNo').addEventListener('click', function () { $('confirm').hidden = true; });
+  $('cfYes').addEventListener('click', function () { $('confirm').hidden = true; kirim('Dikumpulkan mahasiswa'); });
+
+  function kirim(cara) {
+    if (S.done || S.sending) return;
+    S.sending = true;
+    S.cara = cara;
+    $('confirm').hidden = true; $('lock').hidden = true;
+    $('sdTitle').textContent = cara === 'Dikumpulkan mahasiswa' ? 'Mengirim jawaban…' : cara + '. Mengirim jawaban…';
+    $('sdErr').hidden = true; $('sdRetry').hidden = true;
+    $('sending').hidden = false;
+    api('kumpulkan', S.sesi.token, S.jw, cara).then(function (r) {
+      finish({ msg: cara === 'Dikumpulkan mahasiswa' ? 'Terima kasih. Jawaban dicatat pada ' + new Date().toLocaleString('id-ID') + '.' : 'Ujian dikumpulkan otomatis: ' + cara.toLowerCase() + '.', r: r });
+    }).catch(function (e) {
+      var m = cleanMsg(e);
+      $('sdErr').textContent = 'Pengiriman gagal: ' + m + ' Jawaban Anda masih tersimpan di perangkat ini.';
+      $('sdErr').hidden = false;
+      $('sdRetry').hidden = /tidak berlaku/.test(m);
+    });
+  }
+  $('sdRetry').addEventListener('click', function () { S.sending = false; kirim(S.cara || 'Dikumpulkan mahasiswa'); });
+
+  function finish(o) {
+    S.done = true; S.started = false; S.sending = false;
+    clearInterval(S.timer); clearInterval(S.saver);
+    $('sending').hidden = true; $('lock').hidden = true; $('confirm').hidden = true;
+    $('watermark').hidden = true;
+    try { localStorage.removeItem('ujian-draft-' + S.sesi.kodeUjian + '-' + S.sesi.nim); } catch (e) {}
+    stopCam();
+    exitFs();
+    $('doneMsg').textContent = o.msg || '';
+    var r = o.r;
+    if (r && r.tampilNilai && r.nilaiPG != null) {
+      $('scoreVal').textContent = String(r.nilaiPG).replace('.', ',');
+      $('scoreSub').textContent = 'Nilai pilihan ganda (' + r.benar + ' dari ' + r.jumlah + ' benar). Nilai esai menyusul dari dosen.';
+      $('doneScore').hidden = false;
+    }
+    show('scrDone');
+  }
+
+  function sesiLain() {
+    if (S.done) return;
+    S.done = true; S.started = false;
+    clearInterval(S.timer); clearInterval(S.saver);
+    stopCam();
+    $('sending').hidden = true; $('lock').hidden = true;
+    exitFs();
+    $('doneMsg').textContent = 'Sesi ini ditutup karena ujian dibuka di perangkat atau tab lain, atau sudah dikumpulkan. Lanjutkan di perangkat yang terakhir dibuka, atau hubungi pengawas.';
+    document.querySelector('#scrDone h1').textContent = 'Sesi ujian berakhir di perangkat ini';
+    show('scrDone');
+  }
+})();
+</script>
+
+</body></html>
