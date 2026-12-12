@@ -1430,5 +1430,20 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
   }
 })();
 </script>
+<script>
+/* Sesuaikan ukuran halaman dengan layar mahasiswa (laptop kecil/monitor besar). Layar ponsel memakai tata letak responsif biasa. */
+(function () {
+  var dasarW = 1180, dasarH = 820;
+  function fit() {
+    var w = window.innerWidth, h = window.innerHeight, s = 1;
+    if (w > 860) s = Math.max(0.7, Math.min(1, w / dasarW, h / dasarH));
+    document.documentElement.style.zoom = s === 1 ? '' : String(Math.round(s * 100) / 100);
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  document.addEventListener('fullscreenchange', function () { setTimeout(fit, 150); });
+  document.addEventListener('webkitfullscreenchange', function () { setTimeout(fit, 150); });
+})();
+</script>
 
 </body></html>
