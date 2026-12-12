@@ -2,7 +2,17 @@
 
 GitHub Pages hanya bisa menampilkan halaman statis, sedangkan "otak" aplikasi tetap di Google Apps Script. Situs ini berisi **halaman mahasiswa versi kamera** (sama dengan file dari Panel Dosen → Pengaturan → "Agar kamera aktif saat ujian"). Halaman ini dibuka langsung di domain Anda, jadi webcam dan layar penuh berfungsi, sementara jawaban, foto, dan log tetap masuk ke Sheet dan Drive Anda.
 
-Alamat yang didapat (contoh domain `ujian.kampus.ac.id`):
+## Tanpa membeli domain (yang dipakai sekarang)
+
+Situs aktif gratis di **https://putr4iwan.github.io/ujian-online/**. Tidak perlu file CNAME, DNS, atau verifikasi domain. Cukup isi `config.js`, lalu simpan alamat itu di Panel Dosen (langkah 6). Bagian domain di bawah hanya untuk nanti jika Anda membeli domain.
+
+| Alamat | Menuju |
+|---|---|
+| `https://putr4iwan.github.io/ujian-online/` | Halaman masuk mahasiswa |
+| `https://putr4iwan.github.io/ujian-online/UAS-INS-2026` | Langsung ke ujian berkode itu |
+| `https://putr4iwan.github.io/ujian-online/dosen` | Panel Dosen |
+
+Alamat yang didapat bila memakai domain sendiri (contoh domain `ujian.kampus.ac.id`):
 
 | Alamat | Menuju |
 |---|---|

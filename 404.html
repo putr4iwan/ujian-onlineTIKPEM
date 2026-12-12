@@ -13,13 +13,23 @@ a.btn{display:inline-block;margin-top:10px;background:#e0a100;color:#0b2545;font
 code{background:#f1f1f1;padding:1px 4px;border-radius:4px}
 </style>
 </head>
-<body data-mode="kode">
+<body>
 <div class="box">
 <h1>Ujian Online</h1>
 <p id="msg">Mengarahkan…</p>
 <a class="btn" id="lanjut" href="#">Buka sekarang</a>
 </div>
-<script src="/config.js"></script>
-<script src="/redirect.js"></script>
+<script>
+(function () {
+  // Alamat gratis: https://USER.github.io/REPO/KODE  ->  https://USER.github.io/REPO/?ujian=KODE
+  var parts = location.pathname.split('/').filter(Boolean);
+  var base = '/';
+  if (/\.github\.io$/i.test(location.hostname) && parts.length) base = '/' + parts.shift() + '/';
+  var kode = parts.pop() || '';
+  var target = base + (/^[A-Za-z0-9_-]{1,40}$/.test(kode) ? '?ujian=' + encodeURIComponent(kode) : '');
+  document.getElementById('lanjut').href = target;
+  location.replace(target);
+})();
+</script>
 </body>
 </html>
