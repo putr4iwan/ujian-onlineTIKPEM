@@ -159,6 +159,12 @@ textarea.essay:focus { outline: none; border-color: var(--accent); box-shadow: 0
 .cam-box { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: var(--sunk); }
 .cam-box video { width: 100%; aspect-ratio: 4 / 3; max-width: 100%; background: var(--display); border-radius: 6px; object-fit: cover; transform: scaleX(-1); }
 .cam-ok { color: var(--ok); font-weight: 600; font-size: 14px; }
+.mic-box { grid-template-columns: 120px minmax(0, 1fr); }
+.mic-meter { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 28px; }
+.mic-meter .bar { width: 22px; height: 90px; border-radius: 11px; background: var(--display); position: relative; overflow: hidden; }
+.mic-meter .bar i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #1d7448, #f5a623 70%, #b42318); transition: height .1s; }
+.mic-mini { position: fixed; left: 12px; bottom: 12px; z-index: 30; background: rgba(15,39,71,.88); color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.mic-mini.on { background: #b42318; }
 .cam-mini { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 6; width: 132px; border-radius: 8px; overflow: hidden; border: 2px solid var(--panel); box-shadow: 0 2px 10px rgba(0,0,0,.25); background: var(--display); }
 .cam-mini video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transform: scaleX(-1); }
 .cam-mini span { position: absolute; top: 4px; left: 6px; font-family: var(--f-mono); font-size: 10px; color: #fff; background: rgba(180,35,24,.85); padding: 1px 5px; border-radius: 3px; letter-spacing: .06em; }
@@ -400,6 +406,16 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
           <button class="linkbtn" id="btnCamHelp" type="button" hidden>Lihat cara mengizinkan kamera</button>
         </div>
       </div>
+      <div id="micBox" class="cam-box mic-box" hidden>
+        <div class="mic-meter"><span>🎙️</span><div class="bar"><i id="micLvl"></i></div></div>
+        <div class="stack" style="gap:8px">
+          <b>Pengawasan suara <span id="micWajib" class="muted" style="font-weight:400"></span></b>
+          <p style="margin:0;font-size:14px">Selama ujian, mikrofon mendengarkan suara di sekitar Anda. Suara orang berbicara selama beberapa detik dicatat sebagai pelanggaran, dan potongan rekaman pendek (sekitar 5 detik) disimpan sebagai bukti untuk dosen. Kerjakan ujian di tempat yang tenang.</p>
+          <button class="btn" id="btnMic" type="button">Izinkan mikrofon</button>
+          <div id="micOk" class="cam-ok" hidden>Mikrofon aktif. Bilah di kiri bergerak saat ada suara.</div>
+          <div id="micErr" class="err" hidden></div>
+        </div>
+      </div>
       <div id="rdNote" class="err" hidden></div>
       <button id="btnStart" class="btn btn-primary btn-lg">Mulai ujian dalam layar penuh</button>
     </div>
@@ -520,6 +536,7 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
   </div>
 </div>
 
+<div id="micMini" class="mic-mini" hidden>🎙️ <span>Mikrofon aktif</span></div>
 <div id="camMini" class="cam-mini" hidden><video id="camMiniV" muted playsinline autoplay></video><span>● KAMERA</span></div>
 <div id="toast" class="toast" role="alert" hidden></div>
 <div id="watermark" class="watermark" hidden></div>
@@ -577,6 +594,7 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     s: null, v: 0, max: 3,
     daftarUjian: function () { return [{ kode: 'DEMO-UTS', judul: 'UTS Pengoperasian dan Pemeliharaan Instrumentasi Migas (pratinjau)', durasi: 20, buka: '' }]; },
     unggahFoto: function () { return { ok: true }; },
+    unggahSuara: function (t, d) { window.__suara = (window.__suara || 0) + 1; window.__suaraKB = Math.round(d.length * 0.75 / 1024); return { ok: true }; },
     terjemahanSesi: function (t, b) { return { bahasa: b, soal: b === 'en' ? DEMO_EN : {} }; },
     mulaiUjian: function (kodeUjian, nim, kode) {
       if (String(kode).trim().toUpperCase() !== 'DEMO') throw new Error('Kode akses salah. Di mode pratinjau, gunakan kode DEMO.');
@@ -586,7 +604,7 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
       }), rnd);
       var now = Date.now();
       this.v = 0;
-      return { token: 'demo', kodeUjian: kodeUjian, webcam: 'opsional', interval: 30, nim: String(nim), nama: 'Mahasiswa Pratinjau', kelas: 'Demo', judul: 'UTS Pengoperasian dan Pemeliharaan Instrumentasi Migas',
+      return { token: 'demo', kodeUjian: kodeUjian, webcam: 'opsional', mikrofon: 'opsional', interval: 30, nim: String(nim), nama: 'Mahasiswa Pratinjau', kelas: 'Demo', judul: 'UTS Pengoperasian dan Pemeliharaan Instrumentasi Migas',
         batas: now + 20 * 60000, serverNow: now, pelanggaran: 0, maxPelanggaran: this.max, wajibFullscreen: true,
         pg: pg, essay: DEMO_ES.map(function (e) { return { id: e.id, q: e.q, bobot: e.bobot }; }), draft: null };
     },
@@ -707,7 +725,12 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     'Lanjutkan di perangkat yang terakhir dibuka, atau hubungi pengawas.': 'Continue on the device you opened last, or contact the proctor.',
     'Menerjemahkan soal…': 'Translating questions…', 'Bahasa soal': 'Question language',
     'Terjemahan soal gagal; soal ditampilkan dalam bahasa aslinya.': 'Translation failed; questions are shown in their original language.',
-    'Gambar soal': 'Question image'
+    'Gambar soal': 'Question image',
+    'Pengawasan suara': 'Sound proctoring', 'Izinkan mikrofon': 'Allow microphone', 'Mikrofon aktif': 'Microphone on',
+    'Mikrofon aktif. Bilah di kiri bergerak saat ada suara.': 'Microphone is on. The bar on the left moves when there is sound.',
+    'Selama ujian, mikrofon mendengarkan suara di sekitar Anda. Suara orang berbicara selama beberapa detik dicatat sebagai pelanggaran, dan potongan rekaman pendek (sekitar 5 detik) disimpan sebagai bukti untuk dosen. Kerjakan ujian di tempat yang tenang.': 'During the exam, the microphone listens to the sound around you. People talking for several seconds is recorded as a violation, and a short clip (about 5 seconds) is saved as evidence for your lecturer. Take the exam in a quiet place.',
+    'Suara percakapan terdeteksi': 'Talking detected', 'Mikrofon tidak ditemukan di perangkat ini.': 'No microphone was found on this device.',
+    'Izin mikrofon ditolak atau diblokir.': 'Microphone permission was denied or blocked.', 'Klik ikon gembok di bilah alamat, izinkan Mikrofon, lalu coba lagi.': 'Click the lock icon in the address bar, allow the microphone, then try again.'
   };
   var SEBAB = { 'waktu habis': 'time is up', 'batas pelanggaran tercapai': 'violation limit reached', 'batas pelanggaran': 'violation limit' };
   var EN_RX = [
@@ -1053,7 +1076,7 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     $('camErr').hidden = true;
     startCam().then(function () {
       b.hidden = true; $('camOk').hidden = false; $('btnCamHelp').hidden = true;
-      $('btnStart').disabled = false;
+      cekSiap();
     }).catch(function (e) {
       CH.err = e;
       b.disabled = false; b.textContent = 'Coba lagi';
@@ -1066,6 +1089,98 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     });
   }
   $('btnCam').addEventListener('click', mintaKamera);
+
+
+  /* ================= Mikrofon: deteksi suara bicara ================= */
+  var MIC = { stream: null, ok: false, ctx: null, an: null, timer: null, buf: null, lantai: null, jendela: [], tenang: 0, klip: 0, rekam: false, kalibrasi: 0 };
+  var MIC_KLIP_MAKS = 12, MIC_JEDA = 45000;
+  function startMic() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('Peramban ini tidak mendukung mikrofon.'));
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }, video: false }).then(function (st) {
+      MIC.stream = st; MIC.ok = true;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      MIC.ctx = new AC();
+      var src = MIC.ctx.createMediaStreamSource(st);
+      MIC.an = MIC.ctx.createAnalyser(); MIC.an.fftSize = 2048; MIC.an.smoothingTimeConstant = 0.3;
+      src.connect(MIC.an);
+      MIC.buf = new Float32Array(MIC.an.frequencyBinCount);
+      clearInterval(MIC.timer); MIC.timer = setInterval(dengar, 100);
+      var tr = st.getAudioTracks()[0];
+      if (tr) tr.addEventListener('ended', function () { MIC.ok = false; $('micMini').hidden = true; if (S.started && !S.done) info('Mikrofon terputus', ''); });
+    });
+  }
+  function stopMic() {
+    clearInterval(MIC.timer);
+    if (MIC.stream) MIC.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+    try { if (MIC.ctx) MIC.ctx.close(); } catch (e) {}
+    MIC.ok = false; $('micMini').hidden = true;
+  }
+  /* Tiap 100 ms: energi pita suara manusia (200–4000 Hz) dibanding derau latar. Bicara ≥ 2,5 detik dalam 5 detik → pelanggaran. */
+  function dengar() {
+    if (!MIC.an) return;
+    if (MIC.ctx.state === 'suspended') { try { MIC.ctx.resume(); } catch (e) {} }
+    MIC.an.getFloatFrequencyData(MIC.buf);
+    var hz = MIC.ctx.sampleRate / MIC.an.fftSize, pita = 0, total = 0;
+    for (var i = 1; i < MIC.buf.length; i++) {
+      var p = Math.pow(10, MIC.buf[i] / 10), f = i * hz;
+      if (f > 80 && f < 8000) total += p;
+      if (f >= 200 && f <= 4000) pita += p;
+    }
+    var db = 10 * Math.log10(pita + 1e-12), rasio = pita / (total + 1e-12);
+    if (MIC.lantai === null) MIC.lantai = db;
+    MIC.kalibrasi++;
+    var bicara = MIC.kalibrasi > 30 && db > MIC.lantai + 14 && db > -75 && rasio > 0.3;
+    if (!bicara) MIC.lantai = MIC.lantai + (Math.min(db, MIC.lantai + 6) - MIC.lantai) * (db < MIC.lantai ? 0.2 : 0.01);
+    var lvl = Math.max(0, Math.min(100, (db - MIC.lantai) * 4));
+    $('micLvl').style.height = lvl + '%';
+    MIC.jendela.push(bicara ? 1 : 0); if (MIC.jendela.length > 50) MIC.jendela.shift();
+    var n = MIC.jendela.reduce(function (a, b) { return a + b; }, 0);
+    $('micMini').className = 'mic-mini' + (n > 10 ? ' on' : '');
+    if (!S.started || S.done || S.sending) return;
+    var now = Date.now();
+    if (n >= 25 && now - MIC.tenang > MIC_JEDA) {
+      MIC.tenang = now; MIC.jendela = [];
+      rekamSampel();
+      langgar('Suara percakapan terdeteksi', 'sekitar ' + (n / 10).toFixed(1).replace('.', ',') + ' detik suara bicara dalam 5 detik');
+    }
+  }
+  /* Sampel rekaman pendek, bitrate rendah (±16 kbps, 5 detik ≈ 10 KB), maksimal 12 per sesi. */
+  function rekamSampel() {
+    if (MIC.rekam || MIC.klip >= MIC_KLIP_MAKS || !window.MediaRecorder || !MIC.stream) return;
+    var tipe = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'].filter(function (t) { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } })[0];
+    var rec; try { rec = new MediaRecorder(MIC.stream, tipe ? { mimeType: tipe, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 }); } catch (e) { return; }
+    var potong = [];
+    MIC.rekam = true; MIC.klip++;
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) potong.push(e.data); };
+    rec.onstop = function () {
+      MIC.rekam = false;
+      var b = new Blob(potong, { type: rec.mimeType || tipe || 'audio/webm' });
+      if (!b.size || b.size > 900000 || !S.sesi) return;
+      var fr = new FileReader();
+      fr.onload = function () { api('unggahSuara', S.sesi.token, String(fr.result).replace(/^data:([^;,]+)[^,]*,/, 'data:$1;base64,'), 'percakapan terdeteksi').catch(function () {}); };
+      fr.readAsDataURL(b);
+    };
+    rec.start();
+    setTimeout(function () { try { rec.stop(); } catch (e) {} }, 5000);
+  }
+  function mintaMikrofon() {
+    var b = $('btnMic'); b.disabled = true; b.textContent = 'Meminta izin…';
+    $('micErr').hidden = true;
+    startMic().then(function () {
+      b.hidden = true; $('micOk').hidden = false; cekSiap();
+    }).catch(function (e) {
+      b.disabled = false; b.textContent = 'Coba lagi';
+      var m = (e && e.name === 'NotAllowedError') ? 'Izin mikrofon ditolak atau diblokir. Klik ikon gembok di bilah alamat, izinkan Mikrofon, lalu coba lagi.'
+        : (e && e.name === 'NotFoundError') ? 'Mikrofon tidak ditemukan di perangkat ini.' : 'Mikrofon tidak dapat dibuka: ' + cleanMsg(e);
+      if (S.sesi && S.sesi.mikrofon !== 'wajib') m += ' Anda tetap dapat memulai ujian; kejadian ini dicatat.';
+      $('micErr').textContent = m; $('micErr').hidden = false;
+    });
+  }
+  $('btnMic').addEventListener('click', mintaMikrofon);
+  function cekSiap() {
+    var s = S.sesi || {};
+    $('btnStart').disabled = (s.webcam === 'wajib' && !CAM.ok) || (s.mikrofon === 'wajib' && !MIC.ok);
+  }
 
   /* ================= State ================= */
   var S = {
@@ -1109,7 +1224,10 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
       if (screen.isExtended === true) { $('rdNote').textContent = 'Terdeteksi lebih dari satu monitor. Lepaskan monitor tambahan; kejadian ini dicatat di log pengawas.'; $('rdNote').hidden = false; }
       var cam = sesi.webcam || 'mati';
       $('camBox').hidden = cam === 'mati';
-      $('btnStart').disabled = cam === 'wajib';
+      var mic = sesi.mikrofon || 'mati';
+      $('micBox').hidden = mic === 'mati';
+      $('micWajib').textContent = mic === 'wajib' ? '(wajib)' : '(dianjurkan)';
+      cekSiap();
       $('camWajib').textContent = cam === 'wajib' ? '(wajib)' : '(dianjurkan)';
       $('camInfo').textContent = 'Selama ujian, kamera mengambil foto wajah Anda kira-kira setiap ' + (sesi.interval || 60) + ' detik dan setiap kali terjadi pelanggaran. Foto disimpan di Google Drive dosen dan hanya dilihat dosen pengampu untuk keperluan pengawasan ujian ini.' + (cam === 'wajib' ? ' Ujian hanya dapat dimulai setelah kamera aktif.' : '');
       show('scrReady');
@@ -1130,6 +1248,8 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
       if (screen.isExtended === true) info('Monitor ganda terdeteksi', '');
       if (CAM.ok) { $('camMini').hidden = false; setTimeout(function () { snap('Mulai ujian'); }, 1500); jadwalFoto(); }
       else if (S.sesi.webcam !== 'mati') info('Kamera tidak aktif', S.sesi.webcam === 'wajib' ? 'wajib' : 'opsional');
+      if (MIC.ok) { $('micMini').hidden = false; try { MIC.ctx.resume(); } catch (e) {} MIC.jendela = []; MIC.tenang = Date.now() - MIC_JEDA + 8000; }
+      else if (S.sesi.mikrofon && S.sesi.mikrofon !== 'mati') setTimeout(function () { info('Mikrofon tidak aktif', S.sesi.mikrofon); }, 4500);
     };
     if (S.sesi.wajibFullscreen && fsEnabled) enterFs().then(function () { go(true); }, function () { go(false); });
     else go(false);
@@ -1405,7 +1525,7 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     $('sending').hidden = true; $('lock').hidden = true; $('confirm').hidden = true;
     $('watermark').hidden = true;
     try { localStorage.removeItem('ujian-draft-' + S.sesi.kodeUjian + '-' + S.sesi.nim); } catch (e) {}
-    stopCam();
+    stopCam(); stopMic();
     exitFs();
     $('doneMsg').textContent = o.msg || '';
     var r = o.r;
@@ -1421,7 +1541,7 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     if (S.done) return;
     S.done = true; S.started = false;
     clearInterval(S.timer); clearInterval(S.saver);
-    stopCam();
+    stopCam(); stopMic();
     $('sending').hidden = true; $('lock').hidden = true;
     exitFs();
     $('doneMsg').textContent = 'Sesi ini ditutup karena ujian dibuka di perangkat atau tab lain, atau sudah dikumpulkan. Lanjutkan di perangkat yang terakhir dibuka, atau hubungi pengawas.';
