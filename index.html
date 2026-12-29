@@ -298,6 +298,13 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
 .qimg.besar img { max-height: none; cursor: zoom-out; }
 .pindah { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; background: var(--accent-soft); border: 2px solid var(--gold); border-radius: 14px; padding: 16px 18px; }
 .pindah .btn { align-self: flex-start; text-decoration: none; }
+.hs-esai { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; }
+.hs-esai .sk { font-family: var(--f-mono); font-weight: 600; white-space: nowrap; }
+.hs-esai .q { font-size: 13px; color: var(--muted); grid-column: 1 / -1; }
+.hs-esai .ct { grid-column: 1 / -1; background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; font-size: 14px; white-space: pre-wrap; }
+.toast.ok { background: var(--ok); }
+:root[data-theme="dark"] .toast.ok { color: #0c1422; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .toast.ok { color: #0c1422; } }
 .linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 600; text-decoration: underline; font-size: 14px; }
 </style>
 
@@ -362,6 +369,7 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
         <label class="check"><input type="checkbox" id="setuju"> <span>Saya mengerjakan ujian ini sendiri dan mematuhi tata tertib di samping.</span></label>
         <div id="loginErr" class="err" hidden></div>
         <button id="btnLogin" class="btn btn-primary btn-lg" type="submit">Masuk</button>
+        <button id="btnHasil" class="linkbtn" type="button" style="align-self:flex-start" hidden>📄 Lihat hasil ujian</button>
       </form>
 
       <div class="card stack">
@@ -483,6 +491,32 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
         <div class="muted" id="scoreSub"></div>
       </div>
       <p style="margin:0">Anda boleh menutup halaman ini.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HASIL ============ -->
+<section id="scrHasil" class="screen" hidden>
+  <div class="wrap">
+    <form id="hasilForm" class="card stack done-card" autocomplete="off" novalidate>
+      <div class="stack" style="gap:6px">
+        <div class="eyebrow">Hasil ujian</div>
+        <h1>Lihat nilai Anda</h1>
+        <p class="muted" style="margin:0">Masukkan NIM dan kode akses yang Anda pakai saat ujian.</p>
+      </div>
+      <div class="field"><label for="hsUjian">Ujian</label><select id="hsUjian"></select></div>
+      <div class="field"><label for="hsNim">NIM</label><input id="hsNim" inputmode="numeric" maxlength="20" placeholder="contoh: 2023001"></div>
+      <div class="field"><label for="hsKode">Kode akses</label><input id="hsKode" maxlength="12" placeholder="6 karakter" style="text-transform:uppercase"></div>
+      <div id="hsErr" class="err" role="alert" hidden></div>
+      <button id="hsLihat" class="btn btn-primary btn-lg" type="submit">Lihat hasil</button>
+      <button class="linkbtn hs-kembali" type="button" style="align-self:flex-start">← Kembali ke halaman masuk</button>
+    </form>
+    <div id="hasilIsi" class="card stack done-card" hidden>
+      <div class="stack" style="gap:4px"><div class="eyebrow" id="hsWho"></div><h1 id="hsJudul"></h1><div class="muted" id="hsKumpul"></div></div>
+      <div class="facts" id="hsNilai"></div>
+      <div id="hsEsaiBox" class="stack" style="gap:10px"><h2>Nilai esai per soal</h2><div id="hsEsai" class="stack" style="gap:10px"></div></div>
+      <p class="muted" style="margin:0;font-size:14px">Ada pertanyaan tentang nilai? Hubungi dosen pengampu.</p>
+      <button class="btn hs-kembali" type="button" style="align-self:flex-start">Selesai</button>
     </div>
   </div>
 </section>
@@ -610,6 +644,12 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     },
     simpanDraft: function () { return { ok: true, serverNow: Date.now(), paksa: this.v >= this.max }; },
     catatKejadian: function (t, j, d, hitung) { if (hitung) this.v++; return { ok: true, pelanggaran: this.v, max: this.max, paksa: this.v >= this.max }; },
+    hasilMahasiswa: function (u, nim, kode) {
+      if (String(kode).trim().toUpperCase() !== 'DEMO') throw new Error('Kode akses salah. Di mode pratinjau, gunakan kode DEMO.');
+      return { judul: 'UTS Pengoperasian dan Pemeliharaan Instrumentasi Migas', nim: String(nim), nama: 'Mahasiswa Pratinjau', kelas: 'Demo', kumpul: '02/12/2026 09:41', nilaiPG: 80, benar: 12, jumlah: 15, nilaiEsai: 72.5, nilaiAkhir: 77, bpg: 60, bes: 40,
+        esai: [{ q: DEMO_ES[0].q.replace(/\s+/g, ' ').slice(0, 160) + '…', skor: 45, maks: 60, catatan: 'Penyebab fisik dan manusia sudah tepat. Penyebab sistemik kurang: jadwal PM steam tracing belum dibahas.' },
+          { q: DEMO_ES[1].q, skor: 27.5, maks: 40, catatan: '' }] };
+    },
     kumpulkan: function (t, jw) {
       var b = 0; DEMO_PG.forEach(function (x) { if ((jw.pg || {})[x.id] === x.k) b++; });
       return { ok: true, tampilNilai: true, nilaiPG: Math.round(b / DEMO_PG.length * 1000) / 10, benar: b, jumlah: DEMO_PG.length };
@@ -642,11 +682,11 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
   function $(id) { return document.getElementById(id); }
   var URUT = ['scrLogin', 'scrReady', 'scrExam', 'scrDone'];
   function show(id) {
-    URUT.forEach(function (s) { $(s).hidden = s !== id; });
+    URUT.concat('scrHasil').forEach(function (s) { $(s).hidden = s !== id; });
     $('appHead').hidden = id === 'scrExam';
     Array.prototype.forEach.call(document.querySelectorAll('.step'), function (el) {
       var i = URUT.indexOf(el.getAttribute('data-step')), k = URUT.indexOf(id);
-      el.className = 'step' + (i === k ? ' on' : i < k ? ' done' : '');
+      el.className = 'step' + (k < 0 ? '' : i === k ? ' on' : i < k ? ' done' : '');
     });
     window.scrollTo(0, 0);
   }
@@ -671,6 +711,12 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
   /* ================= Bahasa (Indonesia / English) ================= */
   var BHS = 'id', LANG = 'id', DAFTAR_BAHASA = [{ kode: 'id', nama: 'Bahasa Indonesia' }];
   var EN = {
+    '📄 Lihat hasil ujian': '📄 View exam results', 'Hasil ujian': 'Exam results', 'Lihat nilai Anda': 'View your score', 'Lihat hasil': 'View results',
+    'Masukkan NIM dan kode akses yang Anda pakai saat ujian.': 'Enter the NIM and access code you used for the exam.', '← Kembali ke halaman masuk': '← Back to sign in',
+    'Nilai esai per soal': 'Essay scores by question', 'Ada pertanyaan tentang nilai?': 'Questions about your score?', 'Hubungi dosen pengampu.': 'Contact your lecturer.',
+    'Nilai akhir': 'Final score', 'Nilai pilihan ganda': 'Multiple choice', 'Nilai esai': 'Essay score', 'Belum dinilai': 'Not graded yet', 'Menunggu nilai esai': 'Waiting for essay score',
+    'Hasil ujian ini belum dibuka dosen.': 'Your lecturer has not released these results yet.', 'NIM atau kode akses salah.': 'Wrong NIM or access code.', 'Belum ada hasil Anda untuk ujian ini.': 'You have no result for this exam yet.',
+    'Terlalu banyak percobaan.': 'Too many attempts.', 'Coba lagi dalam 10 menit.': 'Try again in 10 minutes.', 'Waktu Anda ditambah oleh dosen.': 'Your lecturer has given you extra time.',
     'Ujian Online': 'Online Exam', 'Ruang ujian daring mahasiswa': 'Student online exam room', '🔒 Mode aman': '🔒 Secure mode',
     'Masuk': 'Sign in', 'Persiapan': 'Preparation', 'Mengerjakan': 'Exam', 'Selesai': 'Finished',
     '📷 Ujian ini memakai kamera': '📷 This exam uses the camera',
@@ -771,7 +817,7 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     return ada ? parts.join(' ') : null;
   }
   function T(s) { return LANG === 'en' ? (tr(s) || s) : s; }
-  var LEWATI = '#qText, .tx, textarea, #exTitle, #rdTitle, #rdWho, #exWho, #watermark, #timer, #scoreVal, .l, #chSteps, #chExtra, #chDiag, #chTabs, [data-en], script, style, #bahasa, #exBahasa';
+  var LEWATI = '#qText, .tx, textarea, #exTitle, #rdTitle, #rdWho, #exWho, #watermark, #timer, #scoreVal, #hsJudul, #hsWho, .hs-esai .q, .hs-esai .ct, .l, #chSteps, #chExtra, #chDiag, #chTabs, [data-en], script, style, #bahasa, #exBahasa';
   function terjemahNode(n) {
     if (n.nodeType === 3) {
       var p = n.parentElement;
@@ -904,6 +950,7 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
   });
   if (!DEMO) api('infoApp').then(function (r) {
     if (r && r.bahasa) isiPilihanBahasa(r.bahasa);
+    if (r) pasangHasil(r.hasil);
     if (r && r.logo) Array.prototype.forEach.call(document.querySelectorAll('.logo'), function (el) {
       el.textContent = ''; var im = document.createElement('img'); im.src = r.logo; im.alt = 'Logo'; el.appendChild(im);
     });
@@ -912,6 +959,62 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     if (URL_LUAR && kameraDiblokirBingkai()) { $('pindahBox').hidden = false; $('pindahLink').href = tautanLuar(); }
   }).catch(function () {});
   $('ujian').addEventListener('change', function () { if (URL_LUAR) $('pindahLink').href = tautanLuar(); });
+
+  /* ================= Hasil ujian (dibuka dosen) ================= */
+  var PARAM_HASIL = '';
+  function pasangHasil(list) {
+    var sel = $('hsUjian'); sel.textContent = '';
+    (list || []).forEach(function (u) { var o = document.createElement('option'); o.value = u.kode; o.textContent = u.judul; sel.appendChild(o); });
+    $('btnHasil').hidden = !(list && list.length);
+    bukaDariTautan();
+  }
+  function bukaDariTautan() {
+    var sel = $('hsUjian');
+    if (!PARAM_HASIL || $('scrLogin').hidden || !sel.options.length) return;
+    var k = PARAM_HASIL.toUpperCase(); PARAM_HASIL = '';
+    var ada = Array.prototype.some.call(sel.options, function (o) { if (o.value.toUpperCase() !== k) return false; sel.value = o.value; return true; });
+    bukaHasil();
+    if (!ada) { $('hsErr').textContent = 'Hasil ujian ini belum dibuka dosen.'; $('hsErr').hidden = false; }
+  }
+  function bukaHasil() { $('hasilForm').hidden = false; $('hasilIsi').hidden = true; $('hsErr').hidden = true; show('scrHasil'); }
+  $('btnHasil').addEventListener('click', function () { if ($('ujian').value) { $('hsUjian').value = $('ujian').value; if (!$('hsUjian').value) $('hsUjian').selectedIndex = 0; } $('hsNim').value = $('nim').value; bukaHasil(); });
+  Array.prototype.forEach.call(document.querySelectorAll('.hs-kembali'), function (b) { b.addEventListener('click', function () { $('hsKode').value = ''; show('scrLogin'); }); });
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; return e; }
+  function koma(x) { return String(x).replace('.', ','); }
+  $('hasilForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var err = $('hsErr'), b = $('hsLihat'), nim = $('hsNim').value.trim(), kode = $('hsKode').value.trim();
+    err.hidden = true;
+    if (!nim || !kode) { err.textContent = 'Isi NIM dan kode akses.'; err.hidden = false; return; }
+    b.disabled = true; b.textContent = 'Memeriksa…';
+    api('hasilMahasiswa', $('hsUjian').value, nim, kode).then(function (r) {
+      $('hsWho').textContent = r.nama + ' · ' + r.nim + (r.kelas ? ' · ' + r.kelas : '');
+      $('hsJudul').textContent = r.judul;
+      $('hsKumpul').textContent = r.kumpul ? (LANG === 'en' ? 'Submitted ' : 'Dikumpulkan ') + r.kumpul : '';
+      var box = $('hsNilai'); box.textContent = '';
+      var kotak = function (nilai, label, ket) { var d = document.createElement('div'); d.appendChild(el('b', '', nilai)); d.appendChild(el('span', '', label)); if (ket) { d.appendChild(document.createElement('br')); d.appendChild(el('span', '', ket)); } box.appendChild(d); };
+      var adaEsai = r.esai.length > 0, en = LANG === 'en';
+      kotak(r.nilaiAkhir === null ? '—' : koma(r.nilaiAkhir), 'Nilai akhir', r.nilaiAkhir === null ? 'Menunggu nilai esai' : '');
+      if (r.jumlah) kotak(koma(r.nilaiPG), 'Nilai pilihan ganda', r.benar + (en ? ' of ' : ' dari ') + r.jumlah + (en ? ' correct' : ' benar') + (adaEsai ? (en ? ' · weight ' : ' · bobot ') + r.bpg + '%' : ''));
+      if (adaEsai) kotak(r.nilaiEsai === null ? '—' : koma(r.nilaiEsai), 'Nilai esai', r.nilaiEsai === null ? 'Belum dinilai' : r.jumlah ? (en ? 'weight ' : 'bobot ') + r.bes + '%' : '');
+      $('hsEsaiBox').hidden = !adaEsai;
+      var list = $('hsEsai'); list.textContent = '';
+      r.esai.forEach(function (e, i) {
+        var d = document.createElement('div'); d.className = 'hs-esai';
+        d.appendChild(el('b', '', (en ? 'Essay ' : 'Esai ') + (i + 1)));
+        d.appendChild(el('span', 'sk', e.skor === null ? 'Belum dinilai' : koma(e.skor) + ' / ' + koma(e.maks)));
+        if (e.q) d.appendChild(el('div', 'q', e.q));
+        if (e.catatan) d.appendChild(el('div', 'ct', e.catatan));
+        list.appendChild(d);
+      });
+      $('hsKode').value = '';
+      $('hasilForm').hidden = true; $('hasilIsi').hidden = false; window.scrollTo(0, 0);
+    }).catch(function (e) { err.textContent = cleanMsg(e); err.hidden = false; })
+      .then(function () { b.disabled = false; b.textContent = 'Lihat hasil'; });
+  });
+  if (LIVE && google.script.url) google.script.url.getLocation(function (loc) { PARAM_HASIL = (loc && loc.parameter && loc.parameter.hasil) || ''; bukaDariTautan(); });
+  else { try { PARAM_HASIL = new URLSearchParams(location.search).get('hasil') || ''; } catch (e) {} }
+  if (DEMO) pasangHasil([{ kode: 'DEMO-UTS', judul: 'UTS Pengoperasian dan Pemeliharaan Instrumentasi Migas (pratinjau)' }]);
 
   /* ================= Kamera ================= */
   var CAM = { stream: null, ok: false, timer: null };
@@ -1278,7 +1381,9 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     render();
     tick();
     S.timer = setInterval(tick, 1000);
-    S.saver = setInterval(function () { if (S.dirty) simpan(); }, 15000);
+    S.sinkron = Date.now();
+    /* Tanpa perubahan pun sinkron tiap 45 detik, supaya tambahan waktu dari dosen langsung terlihat. */
+    S.saver = setInterval(function () { if (S.dirty || Date.now() - S.sinkron > 44000) simpan(); }, 15000);
   }
 
   $('qImgBox').addEventListener('click', function () { this.classList.toggle('besar'); });
@@ -1359,10 +1464,20 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
   function tick() {
     if (!S.sesi || S.done) return;
     var rem = S.sesi.batas - (Date.now() + S.offset);
-    if (rem <= 0) { $('timer').textContent = '00:00:00'; kirim('Waktu habis'); return; }
+    if (rem <= 0) { $('timer').textContent = '00:00:00'; waktuHabis(); return; }
     var t = Math.floor(rem / 1000);
     $('timer').textContent = pad(Math.floor(t / 3600)) + ':' + pad(Math.floor(t % 3600 / 60)) + ':' + pad(t % 60);
     $('meter').classList.toggle('low', rem < 5 * 60000);
+  }
+
+  /* Sebelum mengumpulkan otomatis, tanyakan dulu ke server apakah dosen baru saja menambah waktu. */
+  function waktuHabis() {
+    if (S.cekAkhir || S.sending || S.done) return;
+    S.cekAkhir = true;
+    Promise.race([simpan(), new Promise(function (ok) { setTimeout(ok, 8000); })]).then(function () {
+      S.cekAkhir = false;
+      if (S.sesi.batas - (Date.now() + S.offset) <= 0) kirim('Waktu habis');
+    });
   }
 
   function mark() {
@@ -1373,13 +1488,16 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
 
   function simpan() {
     if (S.done || S.sending) return Promise.resolve();
-    S.dirty = false;
+    S.dirty = false; S.sinkron = Date.now();
     return api('simpanDraft', S.sesi.token, S.jw).then(function (r) {
       var st = $('saveState');
       if (r && r.sesiLain) return sesiLain();
       if (r && r.selesai) return finish({ msg: 'Ujian ini sudah dikumpulkan.' });
       if (r && r.serverNow) S.offset = r.serverNow - Date.now();
-      if (r && r.batas) S.sesi.batas = r.batas;
+      if (r && r.batas) {
+        if (r.batas - S.sesi.batas > 30000) toast('Waktu Anda ditambah oleh dosen. (+' + Math.round((r.batas - S.sesi.batas) / 60000) + (LANG === 'en' ? ' min)' : ' menit)'), true);
+        S.sesi.batas = r.batas;
+      }
       var d = new Date(); st.textContent = 'Tersimpan ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
       if (r && r.paksa) kirim('Batas pelanggaran tercapai');
     }).catch(function () {
@@ -1395,8 +1513,8 @@ button.hpill:hover { background: rgba(255,255,255,.16); }
     d.parentNode.title = S.viol + ' dari ' + S.max + ' pelanggaran';
   }
 
-  function toast(msg) {
-    var t = $('toast'); t.textContent = msg; t.hidden = false;
+  function toast(msg, baik) {
+    var t = $('toast'); t.className = 'toast' + (baik ? ' ok' : ''); t.textContent = msg; t.hidden = false;
     clearTimeout(S.toastT); S.toastT = setTimeout(function () { t.hidden = true; }, 4000);
   }
 
